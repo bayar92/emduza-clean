@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readFile } from 'fs/promises';
+import { createReadStream } from 'fs';
+import { stat } from 'fs/promises';
+import { Readable } from 'stream';
 import path from 'path';
 import { getUploadDir } from '@/utils/uploadDir';
 
@@ -39,8 +41,46 @@ function safeResolve(baseDir: string, ...segments: string[]): string | null {
   return resolved;
 }
 
+async function findFile(...candidates: string[]) {
+  for (const candidate of candidates) {
+    try {
+      const info = await stat(candidate);
+      if (info.isFile()) return { path: candidate, size: info.size };
+    } catch {
+      // not here — try the next location
+    }
+  }
+  return null;
+}
+
+type ByteRange = { start: number; end: number };
+
+/**
+ * Parses a single `Range: bytes=…` header. `null` means "serve the whole
+ * file" (no header, or a form we do not support such as several ranges) and
+ * `'invalid'` means the range lies outside the file (416).
+ */
+function parseRange(header: string | null, size: number): ByteRange | 'invalid' | null {
+  const match = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null;
+  if (!match || (match[1] === '' && match[2] === '')) return null;
+
+  let start: number;
+  let end: number;
+  if (match[1] === '') {
+    // "-N": the last N bytes
+    const last = Number(match[2]);
+    if (last === 0) return 'invalid';
+    start = Math.max(size - last, 0);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1);
+  }
+  return start >= size || start > end ? 'invalid' : { start, end };
+}
+
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ slug: string[] }> }
 ) {
   try {
@@ -75,25 +115,40 @@ export async function GET(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    // Try new location first (outside public/)
-    try {
-      const file = await readFile(newPath);
-      return new NextResponse(file, {
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
-    } catch {
-      // Fall back to legacy location (public/uploads/) for existing files
-      const file = await readFile(legacyPath);
-      return new NextResponse(file, {
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
+    // New location first (outside public/), then the legacy public/uploads/
+    // for files that shipped with the image.
+    const file = await findFile(newPath, legacyPath);
+    if (!file) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
+    const range = parseRange(req.headers.get('range'), file.size);
+    if (range === 'invalid') {
+      return new NextResponse(null, {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${file.size}` },
       });
     }
+
+    // Stream from disk instead of reading the whole file into memory: a single
+    // 77MB PDF used to cost ~300MB of RAM per request, and on a small Railway
+    // plan a few visitors opening documents or videos were enough to get the
+    // process killed.
+    const stream = createReadStream(file.path, range ?? undefined);
+    const body = Readable.toWeb(stream) as unknown as ReadableStream;
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    };
+
+    if (range) {
+      headers['Content-Range'] = `bytes ${range.start}-${range.end}/${file.size}`;
+      headers['Content-Length'] = String(range.end - range.start + 1);
+      return new NextResponse(body, { status: 206, headers });
+    }
+    headers['Content-Length'] = String(file.size);
+    return new NextResponse(body, { headers });
   } catch {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }

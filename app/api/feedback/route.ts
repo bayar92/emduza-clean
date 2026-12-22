@@ -9,10 +9,6 @@ const MAX_LEN = 2000;
 
 type AnswerInput = { questionId?: unknown; answer?: unknown };
 
-// Submissions are public (anyone can send feedback), but the listing below
-// must stay admin-only. This route isn't in proxy.ts's PROTECTED_PATHS
-// (that would also gate the public POST), so GET checks auth itself here,
-// the same way app/api/auth/me/route.ts does.
 async function isAdmin(): Promise<boolean> {
   try {
     const token = (await cookies()).get('token')?.value;
@@ -59,10 +55,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Утасны дугаараа зөв оруулна уу' }, { status: 400 });
     }
 
-    // Two submission shapes share this endpoint: a plain-text "Санал хүсэлт"
-    // (no topicId, just a message) or a "Судалгаа" survey (topicId + answers
-    // keyed by question). Presence of topicId picks which one this is.
-    if (body.topicId != null) {
+     if (body.topicId != null) {
       const topicId = Number(body.topicId);
       if (!Number.isFinite(topicId)) {
         return NextResponse.json({ error: 'Сэдэв сонгоно уу' }, { status: 400 });

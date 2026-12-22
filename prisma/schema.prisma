@@ -121,14 +121,6 @@ model FeedbackTopic {
   questions FeedbackQuestion[]
 }
 
-// type: 'TEXT' | 'YES_NO' | 'MULTIPLE_CHOICE' | 'MULTIPLE_CHOICE_FOLLOWUP'.
-// options holds string[] for the two MULTIPLE_CHOICE types.
-// A question can itself be a conditional follow-up of another question:
-// parentId + triggerValue say "show this question when the parent's answer
-// equals triggerValue" ('Тийм' for a YES_NO parent, or one of the parent's
-// options for a MULTIPLE_CHOICE_FOLLOWUP parent). topicId is denormalized
-// onto every node (including nested follow-ups) so a topic's whole question
-// tree can be fetched with one `where: { topicId }` query.
 model FeedbackQuestion {
   id           Int                @id @default(autoincrement())
   topicId      Int
@@ -144,12 +136,6 @@ model FeedbackQuestion {
   createdAt    DateTime           @default(now())
 }
 
-// topicTitle and each answer's question text are snapshotted at submission
-// time (like Comment.name), so a submission stays readable even after its
-// topic or questions are later edited or deleted.
-// A submission is either a plain-text "Санал хүсэлт" (topicTitle/answers
-// null, message set) or a topic survey ("Судалгаа": topicTitle/answers set,
-// message null).
 model FeedbackSubmission {
   id         Int      @id @default(autoincrement())
   topicTitle String?
@@ -171,9 +157,6 @@ model Comment {
   likes     Int      @default(0)
   news      News     @relation(fields: [newsId], references: [id])
 }
-
-// Single-row table (id is always 1) holding the public contact details shown
-// in the site footer. Edited from /duzadmin/holbooBarih.
 model ContactInfo {
   id         Int      @id @default(1)
   address    String
@@ -184,28 +167,15 @@ model ContactInfo {
   updatedAt  DateTime @updatedAt
 }
 
-// Entries of the admin-managed navigation menu (/duzadmin/tses). A row is
-// either a "page" (has content, served at /khuudas/<slug>) or a "group" (a
-// dropdown that only holds other entries). Entries nest up to 3 levels deep:
-//
-//   parent = ""        parentId = null   -> top-level entry in the nav bar
-//   parent = "about"   parentId = null   -> inside a built-in dropdown
-//   parent = ""        parentId = <id>   -> inside another group (sub-menu)
-//
-// `parent` is only for the built-in dropdowns (about | news | law | report |
-// dans, see utils/menuPages.ts); the two placements are mutually exclusive.
 model MenuPage {
   id         Int        @id @default(autoincrement())
   title      String
-  // "page" | "group"
   kind       String     @default("page")
-  // Null for groups (they have no page of their own).
   slug       String?    @unique
   parent     String     @default("")
   parentId   Int?
   parentPage MenuPage?  @relation("MenuTree", fields: [parentId], references: [id], onDelete: Restrict)
   children   MenuPage[] @relation("MenuTree")
-  // Sanitized HTML produced by the rich-text editor (pages only).
   content    String     @default("")
   sortOrder  Int        @default(0)
   published  Boolean    @default(true)

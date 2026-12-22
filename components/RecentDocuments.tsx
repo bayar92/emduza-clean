@@ -3,7 +3,6 @@ import SectionHeading from './SectionHeading';
 import { documentRow } from '@/app/erkhzui/documentRow';
 import { prisma } from '@/utils/prisma';
 
-/** The newest legal documents on the home page. */
 export default async function RecentDocuments() {
   const docs = await prisma.stCommittee
     .findMany({ orderBy: { Date: 'desc' }, take: 6 })

@@ -3,19 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
-/**
- * Sideways-scrolling row built on native scroll snapping: swipe on a phone,
- * arrows (or the keyboard) on a desktop. The arrows disappear when everything
- * already fits.
- */
 export default function SnapRow({
   label,
   children,
   className = '',
 }: {
-  /** What the row contains, for screen readers. */
   label: string;
-  /** <li> elements; give each one a width. */
   children: React.ReactNode;
   className?: string;
 }) {

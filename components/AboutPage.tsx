@@ -18,7 +18,6 @@ const RELATED = [
   { href: '/sanal-khuselt', label: 'Санал хүсэлт илгээх' },
 ];
 
-/** Long text on the left, where to go next on the right. */
 export function TextWithLinks({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,760px)_minmax(260px,1fr)]">
@@ -47,7 +46,6 @@ export function TextWithLinks({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Frame shared by the four "Бидний тухай" pages. */
 export default function AboutPage({
   title,
   description,
@@ -56,7 +54,6 @@ export default function AboutPage({
 }: {
   title: string;
   description: string;
-  /** This page's own address (selects the tab). */
   href: string;
   children: React.ReactNode;
 }) {

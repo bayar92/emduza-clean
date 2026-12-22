@@ -90,7 +90,6 @@ export async function DELETE(req: Request) {
     await prisma.video.delete({ where: { id } });
 
     if (existing.videoPath) {
-      // videoPath is like /uploads/video/filename or /video/filename
       const rel = existing.videoPath.replace(/^\/uploads\//, '').replace(/^\//, '');
       const filePath = path.join(getUploadDir(), rel);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);

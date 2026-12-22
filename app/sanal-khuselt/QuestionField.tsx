@@ -40,7 +40,7 @@ export default function QuestionField({
   }
 
   const options = question.type === 'YES_NO' ? ['Тийм', 'Үгүй'] : (question.options ?? []);
-  // Plain MULTIPLE_CHOICE questions never have follow-ups.
+  
   const followUp =
     question.type === 'MULTIPLE_CHOICE' || !value
       ? undefined

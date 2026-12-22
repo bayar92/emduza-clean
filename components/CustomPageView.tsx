@@ -1,13 +1,8 @@
-// Presentational (no 'use client', no data fetching): rendered by the public
-// /khuudas/[slug] Server Component AND by the admin live preview, so the
-// preview is pixel-identical to what visitors will see.
 import PageHeader from './PageHeader';
 
 type Props = {
   title: string;
-  /** Already-sanitized HTML. */
   html: string;
-  /** Inside the admin preview: no real navigation. */
   preview?: boolean;
 };
 

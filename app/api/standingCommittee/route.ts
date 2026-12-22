@@ -25,9 +25,6 @@ function sanitizeFilename(name: string): string {
   return path.basename(name).replace(/[^а-яА-ЯөүёÖÜa-zA-Z0-9._\- ]/g, '_');
 }
 
-// Validates and saves an uploaded committee document, returning its stored
-// filename. Shared by POST (new entry) and PUT (replacing an existing
-// entry's file) so both go through the same checks.
 async function saveCommitteeFile(file: File): Promise<string | { error: string }> {
   if (!ALLOWED_FILE_TYPES.includes(file.type)) {
     return { error: 'Зөвхөн PDF, Word, Excel файл оруулна уу' };

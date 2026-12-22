@@ -23,15 +23,9 @@ const MIME_TYPES: Record<string, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
-/**
- * Resolve `requestedPath` against `baseDir` and verify the result is still
- * inside `baseDir`. Returns the safe absolute path, or `null` if the requested
- * path escapes the base (path traversal attempt or absolute path injection).
- */
 function safeResolve(baseDir: string, ...segments: string[]): string | null {
   const resolvedBase = path.resolve(baseDir);
   const resolved = path.resolve(resolvedBase, ...segments);
-  // Path must be the base itself or contained inside it (with separator).
   if (
     resolved !== resolvedBase &&
     !resolved.startsWith(resolvedBase + path.sep)
@@ -47,7 +41,6 @@ async function findFile(...candidates: string[]) {
       const info = await stat(candidate);
       if (info.isFile()) return { path: candidate, size: info.size };
     } catch {
-      // not here — try the next location
     }
   }
   return null;
@@ -55,11 +48,6 @@ async function findFile(...candidates: string[]) {
 
 type ByteRange = { start: number; end: number };
 
-/**
- * Parses a single `Range: bytes=…` header. `null` means "serve the whole
- * file" (no header, or a form we do not support such as several ranges) and
- * `'invalid'` means the range lies outside the file (416).
- */
 function parseRange(header: string | null, size: number): ByteRange | 'invalid' | null {
   const match = header ? /^bytes=(\d*)-(\d*)$/.exec(header.trim()) : null;
   if (!match || (match[1] === '' && match[2] === '')) return null;
@@ -67,7 +55,6 @@ function parseRange(header: string | null, size: number): ByteRange | 'invalid' 
   let start: number;
   let end: number;
   if (match[1] === '') {
-    // "-N": the last N bytes
     const last = Number(match[2]);
     if (last === 0) return 'invalid';
     start = Math.max(size - last, 0);
@@ -86,8 +73,6 @@ export async function GET(
   try {
     const { slug: routeSlug } = await params;
 
-    // Reject any segment containing path separators, absolute prefixes, NUL
-    // bytes, or `..` — these are not valid filename components.
     for (const seg of routeSlug) {
       if (
         !seg ||
@@ -115,8 +100,6 @@ export async function GET(
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
 
-    // New location first (outside public/), then the legacy public/uploads/
-    // for files that shipped with the image.
     const file = await findFile(newPath, legacyPath);
     if (!file) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -130,10 +113,6 @@ export async function GET(
       });
     }
 
-    // Stream from disk instead of reading the whole file into memory: a single
-    // 77MB PDF used to cost ~300MB of RAM per request, and on a small Railway
-    // plan a few visitors opening documents or videos were enough to get the
-    // process killed.
     const stream = createReadStream(file.path, range ?? undefined);
     const body = Readable.toWeb(stream) as unknown as ReadableStream;
     const headers: Record<string, string> = {

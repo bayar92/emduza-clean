@@ -5,16 +5,10 @@ import { isAdminRequest } from '@/utils/requireAdmin';
 import { validateContactInput } from '@/utils/contact';
 import { getContactInfo } from '@/utils/contactServer';
 
-/** Public: the footer and any client component can read the contact details. */
 export async function GET() {
   return NextResponse.json(await getContactInfo());
 }
 
-/**
- * Admin only. proxy.ts already guards non-GET /api/contact requests, but this
- * is the data shown to every visitor (a forged phone number or e-mail would be
- * an effective scam vector), so the token is verified again here.
- */
 export async function PUT(req: Request) {
   if (!(await isAdminRequest(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -33,7 +27,7 @@ export async function PUT(req: Request) {
       update: parsed.data,
     });
 
-    // The footer is on every public page.
+    
     revalidatePath('/', 'layout');
 
     return NextResponse.json({

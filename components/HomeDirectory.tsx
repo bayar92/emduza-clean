@@ -8,15 +8,12 @@ type Entry = {
   text: string;
   href: string;
   icon: IconType;
-  /** Icon colours: a step of the logo's blue-to-green gradient. */
   tone: string;
-  /** How much there is in the section; left out when it could not be read. */
   count?: number;
   unit?: string;
   external?: boolean;
 };
 
-/** The number, or undefined when the database is unreachable. */
 const count = (query: Promise<number>) =>
   query.catch((err) => {
     console.error('HomeDirectory count failed:', err);
@@ -27,7 +24,6 @@ const BLUE = 'bg-brand-100 text-brand-600';
 const TIDE = 'bg-tide-100 text-tide-700';
 const GREEN = 'bg-leaf-100 text-leaf-700';
 
-/** The site's main sections, with how much there is in each. */
 export default async function HomeDirectory() {
   const [documents, news, members, reports] = await Promise.all([
     count(prisma.stCommittee.count()),

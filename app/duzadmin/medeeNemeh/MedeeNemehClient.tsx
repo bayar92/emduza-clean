@@ -25,7 +25,6 @@ type NewsRecord = {
   images: string[];
 };
 
-/** A picture chosen in this form and not uploaded yet. */
 type Picked = { file: File; url: string };
 
 const LIST = '/duzadmin/medee';
@@ -51,12 +50,10 @@ export default function MedeeNemehClient() {
   const [newImages, setNewImages] = useState<Picked[]>([]);
   const [saving, setSaving] = useState(false);
 
-  // Seed the form once per loaded record (no effect needed).
   const [seededId, setSeededId] = useState<number | null>(null);
   if (record?.id && record.id !== seededId) {
     setSeededId(record.id);
     setTitle(record.title);
-    // News saved under an old spelling is shown (and re-saved) under the current name.
     setCategory(normalizeCategory(record.category));
     setContent(record.content);
     setDate(record.date ? record.date.split('T')[0] : '');

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { FiArrowRight } from 'react-icons/fi';
 
-/** Title of a home-page section, with an optional "see all" link. */
 export default function SectionHeading({
   title,
   href,

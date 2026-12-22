@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { FiDownload, FiExternalLink, FiX } from 'react-icons/fi';
 
-/** Full-height dialog showing a PDF; Word / Excel files get a download prompt. */
 export default function FilePreview({
   url,
   title,

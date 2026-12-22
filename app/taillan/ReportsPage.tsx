@@ -9,7 +9,6 @@ const TABS: Tab[] = [
   { href: '/taillan/uil-ajillagaa', label: 'Үйл ажиллагааны тайлан' },
 ];
 
-/** Shared by the two report pages. */
 export default async function ReportsPage({
   title,
   description,

@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { FiArrowRight } from 'react-icons/fi';
 import KnotMark from './KnotMark';
 
-/** Closing invitation of the home page. */
 export default function FeedbackBanner() {
   return (
     <section className="wrap py-16 md:py-24">

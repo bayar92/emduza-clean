@@ -10,7 +10,6 @@ type StoredDocument = {
   Date: Date;
 };
 
-/** A legal document as a row of the public list. */
 export function documentRow(doc: StoredDocument, showCategory = true): FileRow {
   return {
     id: doc.id,

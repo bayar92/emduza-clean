@@ -3,7 +3,6 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 
-/** Tabs of a page header. On a phone the row scrolls to show the active one. */
 export default function PageTabs({ tabs, current }: { tabs: { label: string; href: string }[]; current?: string }) {
   const ref = useRef<HTMLElement>(null);
 

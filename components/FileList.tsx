@@ -7,16 +7,12 @@ import Pager from './Pager';
 
 export type FileRow = {
   id: number;
-  /** First thing on the line under the title: a date or a year. */
   lead: string;
   title: string;
-  /** The rest of that line. */
   meta?: string;
-  /** Served URL of the file, or null when nothing is attached. */
   url: string | null;
 };
 
-/** Register-style list used by the legal documents and the reports. */
 export default function FileList({
   rows,
   perPage = 10,
@@ -49,7 +45,6 @@ export default function FileList({
   );
 }
 
-/** What kind of file it is, in the colours people know from the desktop. */
 const KINDS: { ext: RegExp; label: string; cls: string }[] = [
   { ext: /\.pdf$/i, label: 'PDF', cls: 'bg-rose-100 text-rose-800' },
   { ext: /\.docx?$/i, label: 'DOC', cls: 'bg-brand-100 text-brand-800' },

@@ -13,14 +13,12 @@ import { useNotice } from './useNotice';
 
 const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), { ssr: false });
 
-/** Edits a page that is one block of text (the two "танилцуулга" pages). */
 function IntroEditor({
   title,
   api,
   publicHref,
 }: {
   title: string;
-  /** Endpoint: GET one record, POST to create it, PUT to change it. */
   api: string;
   publicHref: string;
 }) {
@@ -30,7 +28,6 @@ function IntroEditor({
     { revalidateOnFocus: false }
   );
 
-  // Seed the editor once per loaded record (no effect needed).
   const [content, setContent] = useState('');
   const [seededId, setSeededId] = useState<number | null>(null);
   const dataId = data?.id ?? null;
@@ -70,7 +67,6 @@ function IntroEditor({
             <span className="hidden sm:inline">Сайт дээр үзэх</span>
             <span className="sr-only sm:hidden">Сайт дээр үзэх</span>
           </a>
-          {/* Saving over text that failed to load would wipe it. */}
           <button type="button" onClick={save} disabled={saving || !!error} className="btn-primary">
             {saving ? 'Хадгалж байна…' : 'Хадгалах'}
           </button>

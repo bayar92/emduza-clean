@@ -21,7 +21,6 @@ const Mendchilgee = () => {
     revalidateOnFocus: false,
   });
 
-  // Seed the form once per loaded record (no effect needed).
   const [text, setText] = useState('');
   const [name, setName] = useState('');
   const [seededId, setSeededId] = useState<number | null>(null);

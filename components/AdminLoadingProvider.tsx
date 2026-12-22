@@ -22,7 +22,6 @@ export default function AdminLoadingProvider({
   };
 
   useEffect(() => {
-    // ── Axios interceptors ─────────────────────────────────
     const req = axios.interceptors.request.use((config) => {
       inc();
       return config;
@@ -33,7 +32,6 @@ export default function AdminLoadingProvider({
       (error) => { dec(); return Promise.reject(error); }
     );
 
-    // ── Global fetch patch ─────────────────────────────────
     const origFetch = window.fetch.bind(window);
     window.fetch = async (...args) => {
       inc();
@@ -56,7 +54,6 @@ export default function AdminLoadingProvider({
 
   return (
     <>
-      {/* A thin bar only: dimming the page on every request made it flicker. */}
       <div
         aria-hidden="true"
         className={`pointer-events-none fixed inset-x-0 top-0 z-[9999] h-[3px] transition-opacity duration-300 ${

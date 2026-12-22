@@ -2,7 +2,6 @@ import KnotMark from './KnotMark';
 import Photo from './Photo';
 import { publicPath } from '@/utils/format';
 
-/** News photo filling its (relatively positioned) box; the knot when there is none. */
 export default function NewsThumb({
   src,
   alt = '',
@@ -15,7 +14,6 @@ export default function NewsThumb({
   alt?: string;
   sizes: string;
   priority?: boolean;
-  /** Load at once: for pictures visible without scrolling. */
   eager?: boolean;
   className?: string;
 }) {

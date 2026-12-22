@@ -28,7 +28,6 @@ type CommitteeListResponse = {
   currentCommittee: number;
 };
 
-// Stored as text and compared by the public pages: do not reword.
 const CATEGORIES = [
   'УИХ, Байнгын хорооны шийдвэр',
   'Засгийн газрын тогтоол',
@@ -55,7 +54,6 @@ const ShiidwerPage = () => {
   const docs = data?.stcommittee ?? [];
   const total = data?.currentCommittee ?? 0;
 
-  /** null: form closed; 'new': adding; number: id of the document being edited. */
   const [editing, setEditing] = useState<'new' | number | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [file, setFile] = useState<File | null>(null);

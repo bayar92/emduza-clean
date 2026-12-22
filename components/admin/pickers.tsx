@@ -4,7 +4,6 @@ import { useId } from 'react';
 import Image from 'next/image';
 import { FiImage, FiPaperclip, FiX } from 'react-icons/fi';
 
-/** File input that shows the chosen file's name. */
 export function FilePicker({
   label,
   hint,
@@ -30,7 +29,6 @@ export function FilePicker({
           <span className={`truncate ${file ? '' : 'text-slate-500'}`}>{file ? file.name : 'Файл сонгох'}</span>
           <input
             id={id}
-            // A new key empties the input, so the same file can be chosen again.
             key={file ? 'chosen' : 'empty'}
             type="file"
             accept={accept}
@@ -49,7 +47,6 @@ export function FilePicker({
   );
 }
 
-/** Picture with a visible "choose" button (works by touch, unlike a hover overlay). */
 export function ImagePicker({
   label,
   hint,
@@ -59,9 +56,7 @@ export function ImagePicker({
 }: {
   label: string;
   hint?: string;
-  /** Address of the picture shown now: a stored path or a blob: URL. */
   preview: string | null;
-  /** Tailwind aspect class, matching how the site shows this picture. */
   aspect: string;
   onChange: (file: File) => void;
 }) {

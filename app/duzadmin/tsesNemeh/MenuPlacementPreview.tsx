@@ -1,11 +1,6 @@
 import { FiChevronDown } from 'react-icons/fi';
 import { BUILTIN_MENUS, resolveBuiltinParent, type MenuKind } from '@/utils/menuPages';
 
-/**
- * Miniature of the site's menu showing where the entry will appear: as its own
- * item in the bar, or inside the dropdown that leads to it, indented under its
- * parents the same way components/TopNavView.tsx lists them.
- */
 export default function MenuPlacementPreview({
   title,
   kind,
@@ -15,24 +10,17 @@ export default function MenuPlacementPreview({
 }: {
   title: string;
   kind: MenuKind;
-  /** Built-in dropdown or built-in link the entry sits directly in ('' otherwise). */
   parent: string;
-  /** Groups leading to the entry, root first (empty when not inside a group). */
   chain: { id: number; title: string }[];
-  /** Built-in dropdown/link at the root of `chain` ('' when the root is a custom top-level group). */
   rootBuiltin: string;
 }) {
   const label = title.trim() || (kind === 'group' ? 'Шинэ цэс' : 'Шинэ хуудас');
   const isGroup = kind === 'group';
 
   const rootKey = chain.length ? rootBuiltin : parent;
-  // A key is either a built-in dropdown ("about") or a link inside one ("about.alba").
   const builtin = rootKey ? resolveBuiltinParent(rootKey) : null;
-  // The new entry is an item of the bar only when it has no parent at all.
   const inBar = !rootKey && chain.length === 0;
   const customRoot = !rootKey && chain.length > 0 ? chain[0].title : null;
-  // What leads to the new entry inside the open dropdown, outermost first.
-  // Built-in links are pages of their own; the groups admins make only hold others.
   const parents = [
     ...(builtin?.itemLabel ? [{ name: builtin.itemLabel, isPage: true }] : []),
     ...(rootKey ? chain : chain.slice(1)).map((c) => ({ name: c.title, isPage: false })),

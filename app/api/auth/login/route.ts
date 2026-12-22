@@ -75,9 +75,7 @@ export async function POST(req: Request) {
 
     return response;
   } catch (error) {
-    // Server-side failures (DB down, missing JWT_SECRET, ...) are not the
-    // user's fault, so they deliberately do not count towards the lockout.
-    console.error('Login failed:', error);
+   console.error('Login failed:', error);
     return Response.json({ error: 'Login failed' }, { status: 500 });
   }
 }

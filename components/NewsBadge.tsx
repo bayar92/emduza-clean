@@ -5,8 +5,6 @@ import {
   normalizeCategory,
 } from '@/utils/newsCategories';
 
-// Short names, the same ones the menu uses, each with its own step of the
-// logo's blue-to-green gradient.
 const BADGES: Record<string, { label: string; cls: string }> = {
   [CATEGORY_HURALDAAN]: { label: 'Хуралдааны тойм', cls: 'bg-brand-100 text-brand-800' },
   [CATEGORY_HYNALT]: { label: 'Хяналт, үнэлгээ', cls: 'bg-tide-100 text-tide-700' },

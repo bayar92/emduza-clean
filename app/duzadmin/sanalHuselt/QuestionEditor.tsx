@@ -55,7 +55,6 @@ export default function QuestionEditor({ question, allQuestions, topicId, onChan
     text !== question.text ||
     (hasOptions && JSON.stringify(filled) !== JSON.stringify(question.options ?? []));
 
-  /** Runs one request, then reloads the questions. */
   const act = async (request: () => Promise<unknown>, failure: string) => {
     setBusy(true);
     try {
@@ -84,7 +83,6 @@ export default function QuestionEditor({ question, allQuestions, topicId, onChan
     await act(() => axios.delete(`/api/feedbackQuestions?id=${question.id}`), 'Асуултыг устгаж чадсангүй.');
   };
 
-  /** The question asked only after `answer` was chosen, or a button to add one. */
   const followUp = (answer: string) => {
     const existing = allQuestions.find((q) => q.parentId === question.id && q.triggerValue === answer);
     return existing ? (

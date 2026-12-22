@@ -1,45 +1,21 @@
-/**
- * Admin-managed navigation menu. Pure helpers (no database / server imports)
- * shared by the public nav, the admin screens and the API validation.
- *
- * An entry is either a "page" (has content, lives at /khuudas/<slug>) or a
- * "group" (a dropdown that holds other entries). Entries nest up to
- * MAX_MENU_DEPTH levels. The built-in dropdowns and the built-in links inside
- * them count too, so an entry can be placed:
- *
- *   level 1  top-level entry in the nav bar        | a built-in dropdown
- *   level 2  inside a built-in dropdown            | a built-in link (e.g. "Ажлын алба")
- *   level 3  inside a built-in link, or a sub-menu of a level-1/2 group
- *   level 4  the deepest level (pages only)
- */
 
 export type MenuKind = 'page' | 'group';
 
-/** What the public navigation needs to render an entry (no content). */
 export type CustomMenuPage = {
   id: number;
   title: string;
   kind: MenuKind;
-  /** null for groups. */
   slug: string | null;
-  /** '' or the id of a built-in dropdown. Mutually exclusive with parentId. */
   parent: string;
-  /** id of the group this entry sits in, or null. */
   parentId: number | null;
   sortOrder: number;
 };
 
-/** A row in the admin list (includes drafts). */
 export type AdminMenuRow = CustomMenuPage & {
   published: boolean;
   updatedAt?: string;
 };
 
-/**
- * The dropdowns that already exist in the top navigation. Keep the ids in sync
- * with `navItems` in components/TopNavView.tsx. An entry whose built-in parent
- * is not in this list is shown as a top-level entry rather than vanishing.
- */
 export const BUILTIN_MENUS = [
   { id: 'about', label: 'Бидний тухай' },
   { id: 'news', label: 'Мэдээ мэдээлэл' },
@@ -48,12 +24,6 @@ export const BUILTIN_MENUS = [
   { id: 'dans', label: 'Шилэн данс' },
 ] as const;
 
-/**
- * The links inside the built-in dropdowns that an admin can hang entries from
- * (the external "Шилэн данс" links are excluded). `id` is "<menu>.<name>".
- * Keep ids, labels and hrefs in sync with `navItems` in
- * components/TopNavView.tsx (a unit test enforces this).
- */
 export const BUILTIN_ITEMS = [
   { id: 'about.taniltsuulga', menu: 'about', label: 'ЭМДҮЗ танилцуулга', href: '/taniltsuulga' },
   { id: 'about.mendchilgee', menu: 'about', label: 'Даргын мэндчилгээ', href: '/mendchilgee' },
@@ -70,16 +40,12 @@ export const BUILTIN_ITEMS = [
 ] as const;
 
 export type BuiltinParent = {
-  /** The built-in dropdown this key belongs to. */
   menuId: string;
   menuLabel: string;
-  /** Set when the key is a link inside the dropdown (e.g. "Ажлын алба"). */
   itemLabel?: string;
-  /** Level an entry placed directly inside it ends up at. */
   childDepth: number;
 };
 
-/** Resolves a `parent` value: a built-in dropdown id or a built-in item id. */
 export function resolveBuiltinParent(key: string): BuiltinParent | null {
   const menu = BUILTIN_MENUS.find((m) => m.id === key);
   if (menu) return { menuId: menu.id, menuLabel: menu.label, childDepth: 2 };
@@ -106,8 +72,6 @@ export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const pageHref = (slug: string) => `/khuudas/${slug}`;
 
-// Mongolian Cyrillic -> Latin, so a title like "Хөгжлийн бодлого" becomes a
-// readable URL slug ("khugjliin-bodlogo") instead of percent-encoded text.
 const TRANSLIT: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z',
   и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', ө: 'u', п: 'p',
@@ -132,7 +96,6 @@ export function parentLabel(parent: string): string {
   return r.itemLabel ? `${r.menuLabel} › ${r.itemLabel}` : r.menuLabel;
 }
 
-/* ─── Validating one entry's own fields ──────────────────────────────────── */
 
 export type MenuPageInput = {
   title: string;
@@ -149,7 +112,6 @@ export type MenuPageValidation =
   | { ok: true; data: MenuPageInput }
   | { ok: false; error: string };
 
-/** Validates and normalises untrusted input from the admin form. */
 export function validateMenuPageInput(input: unknown): MenuPageValidation {
   if (typeof input !== 'object' || input === null) {
     return { ok: false, error: 'Буруу хүсэлт байна.' };
@@ -192,7 +154,6 @@ export function validateMenuPageInput(input: unknown): MenuPageValidation {
   }
   const published = raw.published === undefined ? true : raw.published === true;
 
-  // A group is only a dropdown: no page, so no URL and no content.
   if (kind === 'group') {
     return {
       ok: true,
@@ -220,8 +181,6 @@ export function validateMenuPageInput(input: unknown): MenuPageValidation {
   };
 }
 
-/* ─── Structure checks (need the existing rows) ──────────────────────────── */
-
 export type TreeRow = {
   id: number;
   kind: MenuKind;
@@ -232,17 +191,15 @@ export type TreeRow = {
 const byIdMap = <T extends { id: number }>(rows: T[]) =>
   new Map(rows.map((r) => [r.id, r] as const));
 
-/** Level of an entry with no group above it: 1 top-level, 2 in a built-in dropdown, 3 in a built-in link. */
 const baseDepth = (parent: string) => (parent ? resolveBuiltinParent(parent)?.childDepth ?? 1 : 1);
 
-/** Level of an entry: 1 = top-level, deeper for every dropdown / sub-menu above it. */
 export function depthOf(rows: TreeRow[], id: number): number {
   const byId = byIdMap(rows);
   let depth = 0;
   let cur = byId.get(id);
   const seen = new Set<number>();
   while (cur) {
-    if (seen.has(cur.id)) return Number.MAX_SAFE_INTEGER; // corrupt data: a cycle
+    if (seen.has(cur.id)) return Number.MAX_SAFE_INTEGER; 
     seen.add(cur.id);
     if (cur.parentId === null) return depth + baseDepth(cur.parent);
     depth += 1;
@@ -250,8 +207,6 @@ export function depthOf(rows: TreeRow[], id: number): number {
   }
   return depth + 1;
 }
-
-/** Longest chain of entries below `id` (0 when it has no children). */
 export function descendantDepth(rows: TreeRow[], id: number): number {
   const kids = new Map<number, TreeRow[]>();
   for (const r of rows) {
@@ -268,18 +223,12 @@ export function descendantDepth(rows: TreeRow[], id: number): number {
 }
 
 export type Placement = {
-  /** Undefined while creating. */
   id?: number;
   kind: MenuKind;
   parent: string;
   parentId: number | null;
 };
 
-/**
- * Checks that putting an entry at this placement keeps the tree valid: the
- * parent exists and is a group, nothing is moved inside itself, and no branch
- * gets deeper than MAX_MENU_DEPTH. Returns a message, or null when fine.
- */
 export function validatePlacement(rows: TreeRow[], p: Placement): string | null {
   let depth: number;
 
@@ -316,7 +265,6 @@ export function validatePlacement(rows: TreeRow[], p: Placement): string | null 
   return null;
 }
 
-/* ─── The public navigation tree ─────────────────────────────────────────── */
 
 export type MenuNode = {
   id: number;
@@ -330,14 +278,6 @@ export type MenuNode = {
 const bySortThenId = (a: { sortOrder: number; id: number }, b: { sortOrder: number; id: number }) =>
   a.sortOrder - b.sortOrder || a.id - b.id;
 
-/**
- * Turns the flat list of published entries into the tree the nav renders:
- * entries inside a built-in dropdown or built-in link (keyed by that dropdown /
- * item id), and the top-level entries. Siblings are
- * ordered by sortOrder then id. Groups with nothing visible inside are dropped,
- * and so is anything whose group is missing (e.g. an unpublished group hides
- * its whole branch).
- */
 export function buildMenuTree(pages: CustomMenuPage[]): {
   topLevel: MenuNode[];
   byBuiltin: Record<string, MenuNode[]>;
@@ -348,7 +288,7 @@ export function buildMenuTree(pages: CustomMenuPage[]): {
 
   for (const p of [...pages].sort(bySortThenId)) {
     if (p.parentId !== null) {
-      if (!ids.has(p.parentId)) continue; // parent hidden or missing
+      if (!ids.has(p.parentId)) continue; 
       (kids.get(p.parentId) ?? kids.set(p.parentId, []).get(p.parentId)!).push(p);
     } else {
       roots.push(p);
@@ -377,10 +317,6 @@ export function buildMenuTree(pages: CustomMenuPage[]): {
   }
   return { topLevel, byBuiltin };
 }
-
-/* ─── Admin helpers ──────────────────────────────────────────────────────── */
-
-/** Placement <select> values: "" top-level, "b:<builtinId>", "c:<groupId>". */
 export function encodePlacement(parent: string, parentId: number | null): string {
   if (parentId !== null) return `c:${parentId}`;
   return parent ? `b:${parent}` : '';
@@ -395,7 +331,6 @@ export function decodePlacement(value: string): { parent: string; parentId: numb
   return { parent: '', parentId: null };
 }
 
-/** Groups from the root down to (and including) `parentId`, plus the built-in dropdown at the root. */
 export function ancestorInfo(
   rows: AdminMenuRow[],
   parentId: number | null
@@ -416,11 +351,6 @@ export function ancestorInfo(
 
 export type PlacementOption = { value: string; label: string };
 
-/**
- * Where a new/edited entry may be placed: the top level, each built-in
- * dropdown, and every group that still has room for it. The entry being edited
- * (and everything inside it) is excluded so it cannot be moved into itself.
- */
 export function buildPlacementOptions(
   rows: AdminMenuRow[],
   opts: { kind: MenuKind; excludeId?: number }
@@ -431,7 +361,6 @@ export function buildPlacementOptions(
       value: '',
       label: opts.kind === 'group' ? 'Үндсэн цэс (шинэ dropdown цэс)' : 'Үндсэн цэс (шууд холбоос)',
     },
-    // Each built-in dropdown, followed by the built-in links inside it.
     ...BUILTIN_MENUS.flatMap((m) => [
       { value: `b:${m.id}`, label: `«${m.label}» цэсний дотор` },
       ...BUILTIN_ITEMS.filter((i) => i.menu === m.id).map((i) => ({
@@ -452,7 +381,6 @@ export function buildPlacementOptions(
     }
   }
 
-  // Full path of a group, e.g. ["Эрх зүй", "Тайлан", "Жилийн"] (built-in dropdown first).
   const pathOf = (g: AdminMenuRow) => {
     const { chain, rootBuiltin } = ancestorInfo(rows, g.id);
     const names = chain.map((c) => c.title);
@@ -460,7 +388,6 @@ export function buildPlacementOptions(
     return names;
   };
 
-  // Sorted by path so a group always comes right before the groups inside it.
   const groups = rows
     .filter((r) => r.kind === 'group' && !excluded.has(r.id))
     .filter((g) => depthOf(rows, g.id) + 1 <= roomDepth)
@@ -476,7 +403,6 @@ export function buildPlacementOptions(
 export type AdminNode = AdminMenuRow & { children: AdminNode[] };
 export type AdminSection = { key: string; label: string; nodes: AdminNode[] };
 
-/** The admin list: entries (drafts included) grouped by where they hang from. */
 export function buildAdminSections(rows: AdminMenuRow[]): AdminSection[] {
   const kids = new Map<number, AdminMenuRow[]>();
   const roots: AdminMenuRow[] = [];

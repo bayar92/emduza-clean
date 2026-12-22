@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { FiAlertCircle, FiArrowLeft, FiCheck } from 'react-icons/fi';
 import type { NoticeState } from './useNotice';
 
-/** Frame of every admin page: sticky title bar with actions, then content. */
 export default function AdminPage({
   title,
   description,
@@ -15,11 +14,9 @@ export default function AdminPage({
 }: {
   title: string;
   description?: string;
-  /** Address of the list this form belongs to. */
   back?: string;
   actions?: React.ReactNode;
   notice?: NoticeState;
-  /** Show a spinner in place of the content. */
   loading?: boolean;
   width?: string;
   children?: React.ReactNode;

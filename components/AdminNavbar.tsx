@@ -29,11 +29,9 @@ type NavItem = {
   href: string;
   icon: React.ElementType;
   label: string;
-  /** Address of the form belonging to this list, when it is named differently. */
   form?: string;
 };
 
-// Grouped the way the public site is, so admins find a page where visitors do.
 const NAV: { title?: string; items: NavItem[] }[] = [
   { items: [{ href: '/duzadmin', icon: FiHome, label: 'Эхлэл' }] },
   {
@@ -70,7 +68,6 @@ export default function AdminNavBar() {
   const pathname = usePathname();
   const { confirm, dialog } = useDialog();
 
-  // Below lg the menu is a drawer opened from the top bar.
   const [open, setOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (pathname !== prevPathname) {

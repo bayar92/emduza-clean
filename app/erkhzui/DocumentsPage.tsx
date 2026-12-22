@@ -12,7 +12,6 @@ const TABS: Tab[] = [
   { href: '/erkhzui/emduz-togtool', label: 'ЭМДҮЗ-ийн тогтоолууд' },
 ];
 
-/** Shared by /erkhzui and its category pages. */
 export default async function DocumentsPage({
   title,
   description,
@@ -21,9 +20,7 @@ export default async function DocumentsPage({
 }: {
   title: string;
   description: string;
-  /** This page's own address (selects the tab). */
   href: string;
-  /** Stored category to filter by; everything when left out. */
   category?: string;
 }) {
   const docs = await prisma.stCommittee.findMany({

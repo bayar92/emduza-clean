@@ -49,7 +49,6 @@ type FormState = {
   kind: MenuKind;
   title: string;
   slug: string;
-  /** Placement <select> value: "" | "b:<builtin>" | "c:<groupId>". */
   placement: string;
   content: string;
   sortOrder: string;
@@ -87,7 +86,6 @@ const TsesNemehForm = () => {
   });
   const allRows = useMemo(() => (Array.isArray(allData) ? allData : []), [allData]);
 
-  // "Дэд цэс нэмэх" links arrive as ?parentId=<group>, "Энд нэмэх" as ?parent=<builtin>.
   const [form, setForm] = useState<FormState>(() => {
     const presetParentId = params.get('parentId');
     const presetParent = params.get('parent');
@@ -106,14 +104,12 @@ const TsesNemehForm = () => {
       published: true,
     };
   });
-  // Until the admin edits the slug by hand it follows the title.
   const [slugTouched, setSlugTouched] = useState(false);
   const [seededId, setSeededId] = useState<number | null>(null);
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [saving, setSaving] = useState(false);
   const { notice, fail, clear } = useNotice();
 
-  // Seed the form once per loaded record (prev-id pattern, no useEffect).
   if (loaded && loaded.id !== seededId) {
     setSeededId(loaded.id);
     setSlugTouched(true);
@@ -152,7 +148,6 @@ const TsesNemehForm = () => {
 
   const onKind = (kind: MenuKind) => {
     if (isEdit || kind === form.kind) return;
-    // A group has less room below it, so the chosen placement may not fit.
     const stillValid = buildPlacementOptions(allRows, { kind }).some(
       (o) => o.value === form.placement
     );
@@ -164,8 +159,6 @@ const TsesNemehForm = () => {
     }));
   };
 
-  // Same allow-list the server applies on save, so the preview shows exactly
-  // what will be stored and served.
   const previewHtml = useMemo(() => {
     if (typeof window === 'undefined') return '';
     return DOMPurify.sanitize(form.content, { ALLOWED_TAGS, ALLOWED_ATTR });
@@ -195,8 +188,6 @@ const TsesNemehForm = () => {
       } else {
         const res = await axios.post<{ id: number }>('/api/menuPages', payload);
         void forget('/api/menuPages');
-        // An empty dropdown shows nothing on the site, so go straight on to
-        // adding its first sub-menu.
         router.push(
           isGroup ? `/duzadmin/tsesNemeh?parentId=${res.data.id}` : '/duzadmin/tses'
         );
@@ -236,7 +227,6 @@ const TsesNemehForm = () => {
         </>
       }
     >
-      {/* Below xl the two panels become tabs. */}
       <div role="group" aria-label="Харагдац" className="tabs mb-6 xl:hidden">
         {(
           [
@@ -251,12 +241,9 @@ const TsesNemehForm = () => {
       </div>
 
       <div className="grid items-start gap-12 xl:grid-cols-2">
-        {/* ── Edit ─────────────────────────────────────────── */}
         <form
           id="menu-form"
           onSubmit={handleSave}
-          // A required field in the hidden tab could not be focused, and the
-          // browser would then refuse to save without saying why.
           onInvalidCapture={() => setTab('edit')}
           className={`${tab === 'edit' ? '' : 'max-xl:hidden'} min-w-0 space-y-6`}
         >
@@ -408,7 +395,6 @@ const TsesNemehForm = () => {
           )}
         </form>
 
-        {/* ── Live preview ─────────────────────────────────── */}
         <div
           className={`${tab === 'preview' ? '' : 'max-xl:hidden'} min-w-0 space-y-8 xl:sticky xl:top-[108px]`}
         >
@@ -442,10 +428,6 @@ const TsesNemehForm = () => {
     </AdminPage>
   );
 };
-
-// Remount the form whenever the query changes. After creating a menu we land on
-// ?parentId=<id> to add its first sub-menu; without a fresh mount React would
-// keep the previous entry's state and ignore the preset placement.
 const TsesNemeh = () => {
   const params = useSearchParams();
   return <TsesNemehForm key={params.toString()} />;

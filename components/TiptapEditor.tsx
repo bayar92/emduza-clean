@@ -35,11 +35,9 @@ type Level = 1 | 2 | 3 | 4 | 5 | 6;
 interface Props {
   content: string;
   setContent: (value: string) => void;
-  /** Taller writing area, for pages where the text is the main thing. */
   tall?: boolean;
 }
 
-/** What the toolbar shows as pressed at the cursor. */
 const toolbarState = (editor: Editor) => ({
   level: (editor.isActive('heading') ? editor.getAttributes('heading').level : 0) as Level | 0,
   bold: editor.isActive('bold'),
@@ -60,13 +58,11 @@ const toolbarState = (editor: Editor) => ({
 
 export default function TiptapEditor({ content, setContent, tall = false }: Props) {
   const { alert, dialog } = useDialog();
-  /** Address being typed for "picture from a link"; null while that row is closed. */
   const [imageUrl, setImageUrl] = useState<string | null>(null);
 
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      // Includes underline.
       StarterKit,
       TextStyle,
       Color,
@@ -76,16 +72,12 @@ export default function TiptapEditor({ content, setContent, tall = false }: Prop
         types: ['heading', 'paragraph'],
       }),
     ],
-    // The class the public pages use: text looks here the way it will there.
     editorProps: { attributes: { class: 'rich-content' } },
     content: content,
     onUpdate: ({ editor }) => {
       setContent(editor.getHTML());
     },
   });
-
-  // Follows the cursor, but only from the first edit or click on: until then it
-  // is null, and the toolbar is read from the editor directly (see below).
   const live = useEditorState({
     editor,
     selector: ({ editor }) => (editor ? toolbarState(editor) : null),
@@ -94,7 +86,6 @@ export default function TiptapEditor({ content, setContent, tall = false }: Prop
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     if (content !== editor.getHTML()) {
-      // Pass false to prevent triggering onUpdate, which would cause an infinite loop
       editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
@@ -107,7 +98,6 @@ export default function TiptapEditor({ content, setContent, tall = false }: Prop
     const file = input.files?.[0];
     if (!file) return;
 
-    // Upload to server instead of embedding as base64 (which bloats DB and causes slow requests)
     const form = new FormData();
     form.append('file', file);
     try {
@@ -121,7 +111,6 @@ export default function TiptapEditor({ content, setContent, tall = false }: Prop
     } catch {
       await alert('Зургийг оруулж чадсангүй. Интернэт холболтоо шалгана уу.');
     } finally {
-      // So the same file can be chosen again.
       input.value = '';
     }
   };
@@ -211,7 +200,6 @@ export default function TiptapEditor({ content, setContent, tall = false }: Prop
             onKeyDown={(e) => {
               if (e.key === 'Escape') setImageUrl(null);
               if (e.key !== 'Enter') return;
-              // This editor usually sits inside a form that must not be sent.
               e.preventDefault();
               insertImageUrl();
             }}

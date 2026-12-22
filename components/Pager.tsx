@@ -1,7 +1,6 @@
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { pageWindow } from '@/utils/format';
 
-/** Previous / numbers / next. Renders nothing when there is only one page. */
 export default function Pager({
   page,
   total,

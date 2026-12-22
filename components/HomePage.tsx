@@ -9,8 +9,6 @@ import OrgStructure from './OrgStructure';
 import RecentDocuments from './RecentDocuments';
 import VideoNews from './VideoNews';
 
-// Every section brings its own background and vertical padding, so one that
-// has nothing to show (and renders null) leaves no empty band behind.
 const HomePage = () => (
   <div className="overflow-x-clip">
     <section className="surface-deep surface-bright relative overflow-hidden">

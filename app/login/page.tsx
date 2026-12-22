@@ -31,7 +31,6 @@ const LoginPage = () => {
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
       if (status === 429) {
-        // Locked out: show the server's message (includes the wait time).
         const serverMsg = axios.isAxiosError(err)
           ? err.response?.data?.error
           : undefined;

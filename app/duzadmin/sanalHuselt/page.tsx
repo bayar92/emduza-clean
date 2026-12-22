@@ -116,7 +116,6 @@ function Survey({ ok, fail }: { ok: (message: string) => void; fail: (message: s
   const [chosenId, setChosenId] = useState<number | null>(null);
   const [newTitle, setNewTitle] = useState('');
 
-  // The first topic is open until another one is chosen.
   const topic = topics.find((t) => t.id === chosenId) ?? topics[0];
   const questions = topic?.questions.filter((q) => q.parentId === null) ?? [];
 

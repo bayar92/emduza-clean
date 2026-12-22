@@ -15,8 +15,6 @@ const HolbooBarih = () => {
     revalidateOnFocus: false,
   });
 
-  // Seed the form once from the saved values (the API always returns something:
-  // saved data, or the built-in defaults before the first save).
   const [form, setForm] = useState<ContactInfoData>(DEFAULT_CONTACT);
   const [seeded, setSeeded] = useState(false);
   if (data && !seeded) {

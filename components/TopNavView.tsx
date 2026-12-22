@@ -13,28 +13,19 @@ import {
   type MenuNode,
 } from '@/utils/menuPages';
 
-/** Always the last item of the bar, after anything admins add. */
 const FEEDBACK_LINK = { href: '/sanal-khuselt', label: 'Санал хүсэлт' };
 
-/* ─── Nav structure ─────────────────────────────────────── */
-// Keep the group ids (and the child ids below) in sync with BUILTIN_MENUS and
-// BUILTIN_ITEMS in utils/menuPages.ts — they are the placements offered when
-// an admin adds an entry to the menu. A unit test enforces this.
 type NavChild = {
-  /** Set on built-in links that admins may hang entries from (BUILTIN_ITEMS). */
   id?: string;
   label: string;
-  /** Absent on a sub-menu (group), which only holds `children`. */
   href?: string;
   desc?: string;
   external?: boolean;
-  /** Entries nested under this one, listed indented below it. */
   children?: NavChild[];
 };
 type NavGroup = {
   id: string;
   label: string;
-  /** Page listing everything in the section, shown first in the dropdown. */
   all?: NavChild;
   children: NavChild[];
 };
@@ -151,13 +142,11 @@ export const navItems: NavGroup[] = [
   },
 ];
 
-/* ─── Helpers ────────────────────────────────────────────── */
 const nodeToChild = (n: MenuNode): NavChild =>
   n.kind === 'group'
     ? { label: n.title, children: n.children.map(nodeToChild) }
     : { label: n.title, href: pageHref(n.slug ?? '') };
 
-/** Is the current page one of these entries, or anything inside them? */
 const isGroupActive = (children: NavChild[], pathname: string): boolean =>
   children.some(
     (c) =>
@@ -168,17 +157,14 @@ const isGroupActive = (children: NavChild[], pathname: string): boolean =>
 const entriesOf = (group: NavGroup): NavChild[] =>
   group.all ? [group.all, ...group.children] : group.children;
 
-/** Opened by hovering with a mouse; touch, pen and keyboard toggle by click. */
 const isMouse = (e: { nativeEvent: Event }) =>
   (e.nativeEvent as PointerEvent).pointerType === 'mouse';
 
 const DROPDOWN_WIDTH = 320;
 
-/* ─── Main component ─────────────────────────────────────── */
 const TopNavView = ({
   customPages = [],
 }: {
-  /** Admin-created menu entries (see /duzadmin/tses). */
   customPages?: CustomMenuPage[];
 }) => {
   const [openId, setOpenId] = useState<string | null>(null);
@@ -189,10 +175,6 @@ const TopNavView = ({
   const [prevPathname, setPrevPathname] = useState(pathname);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Merge admin-created entries into the built-in structure: entries placed in
-  // a built-in dropdown are appended to it, entries hung from a built-in link
-  // are nested under that link; new top-level groups become dropdowns of their
-  // own and top-level pages become plain links.
   const { groups, customLinks } = useMemo(() => {
     const { topLevel, byBuiltin } = buildMenuTree(customPages);
     const builtIn: NavGroup[] = navItems.map((g) => ({
@@ -245,7 +227,6 @@ const TopNavView = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [openId, mobileOpen]);
 
-  // The phone menu covers the page, so the page behind it must not scroll.
   useEffect(() => {
     if (!mobileOpen) return;
     const previous = document.body.style.overflow;
@@ -257,8 +238,6 @@ const TopNavView = ({
 
   const open = (id: string, anchor: HTMLElement) => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    // Entries added by admins land at the end of the bar: open the dropdown
-    // towards the left when it would run off the screen.
     setAlignRight(
       anchor.getBoundingClientRect().left + DROPDOWN_WIDTH > window.innerWidth - 16
     );
@@ -326,8 +305,6 @@ const TopNavView = ({
                 </button>
 
                 {isOpen && (
-                  // The padding bridges the gap between button and panel, so
-                  // the pointer can travel down without leaving the group.
                   <div className={`absolute top-full z-50 pt-2 ${alignRight ? 'right-0' : '-left-3'}`}>
                     <div
                       style={{ width: DROPDOWN_WIDTH }}
@@ -419,10 +396,6 @@ const TopNavView = ({
   );
 };
 
-/* ─── Entries of a dropdown (recursive, shared by desktop and phone) ─────── */
-// Nested entries are listed indented under their parent instead of in a
-// fly-out, so the whole branch is visible at once and works by touch and
-// keyboard as well as by mouse.
 const MenuList = ({ items, pathname }: { items: NavChild[]; pathname: string }) => (
   <ul>
     {items.map((child, i) => (
@@ -439,7 +412,6 @@ const MenuList = ({ items, pathname }: { items: NavChild[]; pathname: string }) 
 );
 
 const MenuEntry = ({ child, pathname }: { child: NavChild; pathname: string }) => {
-  // A sub-menu that only groups other entries has no page of its own.
   if (!child.href) {
     return <p className="px-3 pb-1 pt-2.5 text-[14px] text-slate-500">{child.label}</p>;
   }

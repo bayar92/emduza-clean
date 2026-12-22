@@ -7,7 +7,6 @@ import { FiChevronDown } from 'react-icons/fi';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Зөвлөлийн гишүүд | ЭМДҮЗ' };
 
-// `position` is what the admin form stores.
 const GROUPS = [
   { position: 'Засгийн газрын төлөөлөл', title: 'Засгийн газрыг төлөөлсөн гишүүд', tone: 'bg-brand-100 text-brand-800' },
   { position: 'Даатгуулагчийн төлөөлөл', title: 'Даатгуулагчийг төлөөлсөн гишүүд', tone: 'bg-tide-100 text-tide-700' },
@@ -38,8 +37,6 @@ export default async function Page() {
               </h2>
               <ul className="mt-6 grid items-start gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
                 {group.map((m, i) => (
-                  // On a phone the photo stands beside the name, so nine members
-                  // do not turn into nine screens of portraits.
                   <li
                     key={m.id}
                     className="card grid grid-cols-[112px_1fr] items-center overflow-hidden shadow-[var(--shadow-card)] sm:block"
@@ -72,7 +69,6 @@ export default async function Page() {
   );
 }
 
-/** The editor saves "<p></p>" for a field that was left empty. */
 const hasText = (html: string) => /<img/i.test(html) || html.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
 
 function Bio({ parts }: { parts: { label: string; html: string }[] }) {

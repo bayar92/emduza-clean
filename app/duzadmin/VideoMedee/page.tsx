@@ -65,7 +65,6 @@ export default function VideoMedee() {
     if (!(await confirm(`«${item.title}» видеог устгах уу?`))) return;
     try {
       await axios.delete(`/api/video?id=${item.id}`);
-      // That was the last one on this page: show the page before it.
       if (videos.length === 1 && page > 1) setPage(page - 1);
       else await mutate();
       ok('Видео устлаа.');

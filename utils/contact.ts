@@ -1,22 +1,11 @@
-/**
- * Public contact details shown in the site footer. This file is pure (no
- * database / server imports) so both server and client components can use it.
- */
-
 export type ContactInfoData = {
   address: string;
   phone: string;
   email: string;
-  /** Display name of the organisation's social media page. Optional. */
   socialName: string;
-  /** Link to that page. Optional; only http(s) URLs are accepted. */
   socialUrl: string;
 };
 
-/**
- * Shown until an admin saves something (and whenever the database is
- * unreachable), so the footer is never empty.
- */
 export const DEFAULT_CONTACT: ContactInfoData = {
   address:
     'Чингисийн өргөн чөлөө, Хан-Уул дүүрэг 20-р хороо УБ хот- 17032, Монгол улс',
@@ -37,7 +26,6 @@ export const CONTACT_LIMITS = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_CHARS_RE = /^[0-9+\-()\s,;/.]+$/;
 
-/** Returns the URL only if it is a well-formed http(s) URL, otherwise null. */
 export function safeHttpUrl(value: string | null | undefined): string | null {
   const v = value?.trim();
   if (!v) return null;
@@ -49,7 +37,6 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
-/** `tel:` link for the first number in a possibly multi-number string. */
 export function telHref(phone: string): string | null {
   const first = phone.split(/[,;/]/)[0] ?? '';
   const digits = first.replace(/[^\d+]/g, '');
@@ -65,7 +52,6 @@ export type ContactValidation =
   | { ok: true; data: ContactInfoData }
   | { ok: false; error: string };
 
-/** Validates and normalises (trims) untrusted input from the admin form. */
 export function validateContactInput(input: unknown): ContactValidation {
   if (typeof input !== 'object' || input === null) {
     return { ok: false, error: 'Буруу хүсэлт байна.' };

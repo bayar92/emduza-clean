@@ -1,6 +1,5 @@
 import KnotMark from './KnotMark';
 
-/** The logo for dark surfaces, where the PNG's slate wordmark cannot be read. */
 export default function LogoLight({ full = false }: { full?: boolean }) {
   return (
     <span className="flex items-center gap-3">

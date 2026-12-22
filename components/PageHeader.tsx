@@ -1,5 +1,3 @@
-// Presentational (no data fetching) so Server Components,
-// client pages and the admin live preview can all render it.
 import Link from 'next/link';
 import KnotMark from './KnotMark';
 import PageTabs from './PageTabs';
@@ -7,10 +5,6 @@ import PageTabs from './PageTabs';
 export type Crumb = { label: string; href?: string };
 export type Tab = { label: string; href: string };
 
-/**
- * Top of every inner page: where you are, the title, one line of explanation
- * and, for sections with several pages, tabs to move between them.
- */
 export default function PageHeader({
   title,
   description,
@@ -21,12 +15,9 @@ export default function PageHeader({
 }: {
   title: string;
   description?: string;
-  /** Pages between the home page and this one. */
   crumbs?: Crumb[];
   tabs?: Tab[];
-  /** href of the active tab. */
   current?: string;
-  /** Inside the admin preview: nothing is clickable. */
   preview?: boolean;
 }) {
   const trail: Crumb[] = [{ label: 'Нүүр', href: '/' }, ...crumbs];

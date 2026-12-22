@@ -46,8 +46,6 @@ export async function POST(req: Request) {
 
   let filename: string | null = null;
   if (file && file.size > 0) {
-    // Same cap as the Эрх зүй documents. Uploads used to be stopped at 10MB by
-    // the framework; now that larger bodies get through, this is the real limit.
     if (file.size > MAX_REPORT_FILE_SIZE) {
       return NextResponse.json(
         { error: 'Файлын хэмжээ 100MB-с хэтрэхгүй байх ёстой' },

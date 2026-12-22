@@ -1,7 +1,6 @@
 import { prisma } from '@/utils/prisma';
 import VideoNewsClient from './VideoNewsClient';
 
-// Home page video carousel only needs the most recent handful.
 const VIDEO_FETCH_LIMIT = 10;
 
 export default async function VideoNews() {

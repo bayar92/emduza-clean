@@ -12,7 +12,6 @@ export const NEWS_TABS: Tab[] = [
   { href: '/medee/hynalt-unelgee', label: 'Хяналт, үнэлгээ' },
 ];
 
-/** Shared by /medee and its category pages. */
 export default async function NewsListPage({
   title,
   description,
@@ -21,9 +20,7 @@ export default async function NewsListPage({
 }: {
   title: string;
   description: string;
-  /** This page's own address (selects the tab). */
   href: string;
-  /** Only show news of this category; everything when left out. */
   category?: string;
 }) {
   const news = await prisma.news.findMany({

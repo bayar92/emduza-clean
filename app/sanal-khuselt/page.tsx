@@ -30,7 +30,7 @@ const MODES = [
 export default function SanalKhuseltPage() {
   const [mode, setMode] = useState<(typeof MODES)[number]['id']>('simple');
   const [done, setDone] = useState(false);
-  // Shared by both forms, so switching between them keeps what was typed.
+  
   const [contact, setContact] = useState<Contact>({ name: '', phone: '', email: '' });
 
   return (
@@ -77,7 +77,6 @@ export default function SanalKhuseltPage() {
   );
 }
 
-/** Other ways to reach the council. The same details as in the footer. */
 function ContactPanel() {
   const { data } = useSWR<ContactInfoData>('/api/contact', jsonFetcher, { revalidateOnFocus: false });
   const contact = data ?? DEFAULT_CONTACT;
@@ -136,7 +135,6 @@ type FormProps = {
   onDone: () => void;
 };
 
-/** Sends to /api/feedback and keeps the button / error state. */
 function useSubmit(onDone: () => void) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);

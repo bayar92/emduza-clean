@@ -2,7 +2,6 @@ import KnotMark from './KnotMark';
 import Photo from './Photo';
 import { publicPath } from '@/utils/format';
 
-/** 3:4 portrait; the knot when no photo has been uploaded. */
 export default function MemberPhoto({
   src,
   name,
@@ -13,9 +12,7 @@ export default function MemberPhoto({
   src: string | null | undefined;
   name: string;
   sizes: string;
-  /** Load at once: for photos visible without scrolling. */
   eager?: boolean;
-  /** Corner radius, for photos that sit inside a card. */
   className?: string;
 }) {
   const url = publicPath(src);

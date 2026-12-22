@@ -1,5 +1,3 @@
-// Presentational only (no 'use client', no data fetching) so it can be rendered
-// by a Server Component (FooterNavBar) and a client one (FooterNavBarClient).
 import React from 'react';
 import Link from 'next/link';
 import { FiArrowUpRight } from 'react-icons/fi';

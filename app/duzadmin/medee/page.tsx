@@ -33,7 +33,6 @@ export default function Medee() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
-  // Newest first, the order visitors see.
   const news = useMemo(
     () => [...(Array.isArray(data) ? data : [])].sort((a, b) => b.date.localeCompare(a.date)),
     [data]
@@ -41,7 +40,6 @@ export default function Medee() {
   const query = search.trim().toLowerCase();
   const found = query ? news.filter((n) => n.title.toLowerCase().includes(query)) : news;
   const pages = Math.ceil(found.length / PER_PAGE);
-  // Deleting the last row of the last page must not leave an empty page.
   const current = Math.min(page, Math.max(1, pages));
 
   const handleDelete = async (item: NewsItem) => {

@@ -23,14 +23,11 @@ type Member = {
   image: string | null;
 };
 
-// Stored as text and matched by the public page: do not reword.
 const POSITIONS = ['Засгийн газрын төлөөлөл', 'Даатгуулагчийн төлөөлөл', 'Ажил олгогчийн төлөөлөл'];
 const LIST = '/duzadmin/emduzGishuud';
 
 const MemberForm = () => {
   const router = useRouter();
-  // Only the id travels in the address. The whole record used to, and a long
-  // bio made the address too long for the server to accept.
   const idParam = useSearchParams().get('id');
   const { data, isLoading, error } = useSWR<Member[]>(idParam ? '/api/members' : null, jsonFetcher, {
     revalidateOnFocus: false,
@@ -178,7 +175,6 @@ const MemberForm = () => {
   );
 };
 
-// Remount per address, so going from "edit" to "add" starts with an empty form.
 const Gishuud = () => <MemberForm key={useSearchParams().get('id') ?? 'new'} />;
 
 export default withAuth(Gishuud);

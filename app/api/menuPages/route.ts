@@ -8,10 +8,6 @@ import { getMenuPages } from '@/utils/menuPagesServer';
 
 const SLUG_TAKEN = 'Энэ хаяг (URL) аль хэдийн ашиглагдаж байна. Өөр хаяг сонгоно уу.';
 
-/**
- * Public: published menu entries for the navigation (no content).
- * `?all=1` (admin only) also returns drafts, for the management list.
- */
 export async function GET(req: Request) {
   const wantsAll = new URL(req.url).searchParams.get('all') === '1';
 
@@ -73,7 +69,7 @@ export async function POST(req: Request) {
     const created = await prisma.menuPage.create({
       data: { ...data, content: sanitizeHtml(data.content) },
     });
-    // The nav is on every public page.
+    
     revalidatePath('/', 'layout');
     return NextResponse.json(created, { status: 201 });
   } catch (err) {

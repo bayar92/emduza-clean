@@ -29,7 +29,6 @@ const TABS = [
   { label: 'Хяналт, үнэлгээ', category: CATEGORY_HYNALT, href: '/medee/hynalt-unelgee' },
 ] as const;
 
-/** `news` is expected newest first. */
 const FeaturedNewsClient = ({ news }: { news: NewsItem[] }) => {
   const [active, setActive] = useState(0);
   const tab = TABS[active];

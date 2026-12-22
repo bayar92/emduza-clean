@@ -11,7 +11,6 @@ export function isTokenValid(token: string) {
 }
 
 export const checkTokenExpiry = () => {
-  // Guard: browser-only APIs — do nothing in SSR/Node context
   if (typeof window === 'undefined') return;
 
   const tokenExpiry = localStorage.getItem('tokenExpiry');
@@ -25,7 +24,6 @@ export const checkTokenExpiry = () => {
   }
 };
 
-// Returns the interval ID so callers can clear it (e.g. on component unmount)
 export const startExpiryCheck = (): ReturnType<typeof setInterval> => {
   checkTokenExpiry();
   return setInterval(checkTokenExpiry, 60000);

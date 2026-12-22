@@ -3,7 +3,6 @@ import Photo from '@/components/Photo';
 import SnapRow from '@/components/SnapRow';
 import { publicPath } from '@/utils/format';
 
-/** Extra photos of a news item. Shown whole, never cropped. */
 export default function NewsGallery({ images }: { images: string[] }) {
   const urls = images.map(publicPath).filter(Boolean);
   if (urls.length === 0) return null;

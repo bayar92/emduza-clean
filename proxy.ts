@@ -39,8 +39,6 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PATHS.some((p) => pathname.startsWith(p));
   if (!isProtected) return NextResponse.next();
 
-  // Allow read-only methods ONLY for /api/ routes (public data fetching).
-  // /duzadmin GET requests always require auth.
   if (READ_ONLY_METHODS.includes(method) && pathname.startsWith('/api/')) {
     return NextResponse.next();
   }

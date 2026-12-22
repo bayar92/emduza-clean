@@ -20,7 +20,6 @@ async function parseId(ctx: Ctx): Promise<number | null> {
 const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 const notFound = () => NextResponse.json({ error: 'Олдсонгүй' }, { status: 404 });
 
-/** Admin only: a full record (incl. drafts and content) for the edit form. */
 export async function GET(req: Request, ctx: Ctx) {
   if (!(await isAdminRequest(req))) return unauthorized();
   const id = await parseId(ctx);
@@ -54,7 +53,6 @@ export async function PUT(req: Request, ctx: Ctx) {
 
     const existing = rows.find((r) => r.id === id);
     if (!existing) return notFound();
-    // A page cannot hold entries and a group has no content, so the type is fixed.
     if (existing.kind !== data.kind) {
       return NextResponse.json({ error: 'Цэсний төрлийг өөрчлөх боломжгүй.' }, { status: 400 });
     }
@@ -92,7 +90,6 @@ export async function DELETE(req: Request, ctx: Ctx) {
   if (!id) return notFound();
 
   try {
-    // Deleting a group would orphan (or silently destroy) what is inside it.
     if ((await prisma.menuPage.count({ where: { parentId: id } })) > 0) {
       return NextResponse.json({ error: HAS_CHILDREN }, { status: 409 });
     }
@@ -102,7 +99,6 @@ export async function DELETE(req: Request, ctx: Ctx) {
   } catch (err) {
     const code = (err as { code?: string })?.code;
     if (code === 'P2025') return notFound();
-    // Foreign-key guard: something was added to the group after the count above.
     if (code === 'P2003') return NextResponse.json({ error: HAS_CHILDREN }, { status: 409 });
     console.error('DELETE menuPages/[id] error:', err);
     return NextResponse.json({ error: 'Устгахад алдаа гарлаа' }, { status: 500 });

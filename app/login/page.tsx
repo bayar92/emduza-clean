@@ -10,9 +10,12 @@ const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
+    setSubmitting(true);
     try {
       const response = await axios.post(
         "/api/auth/login",
@@ -37,12 +40,14 @@ const LoginPage = () => {
             "Хэт олон оролдлого хийсэн байна. Түр хүлээгээд дахин оролдоно уу."
         );
       } else if (status === 401) {
-        setError("Емайл хаяг эсвэл нууц үг буруу байна.");
+        setError("Имэйл хаяг эсвэл нууц үг буруу байна.");
       } else if (status === 400) {
-        setError("Емайл хаяг болон нууц үгээ оруулна уу.");
+        setError("Имэйл хаяг болон нууц үгээ оруулна уу.");
       } else {
         setError("Серверийн алдаа гарлаа. Дахин оролдоно уу.");
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -53,6 +58,7 @@ const LoginPage = () => {
       password={password}
       setPassword={setPassword}
       error={error}
+      submitting={submitting}
       onSubmit={handleLogin}
     />
   );

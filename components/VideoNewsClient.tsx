@@ -1,6 +1,9 @@
 'use client';
-import React, { useState } from 'react';
-import { FiYoutube, FiPlay } from 'react-icons/fi';
+
+import { useState } from 'react';
+import { FiPlay } from 'react-icons/fi';
+import SectionHeading from './SectionHeading';
+import { publicPath } from '@/utils/format';
 
 export type VideoItem = {
   id: number;
@@ -8,91 +11,60 @@ export type VideoItem = {
   videoPath: string;
 };
 
-const getVideoPath = (path: string) =>
-  path.startsWith('public/') ? `/${path.replace('public/', '')}` : path;
-
 const VideoNewsClient = ({ videos }: { videos: VideoItem[] }) => {
   const [selected, setSelected] = useState<VideoItem | null>(videos[0] ?? null);
 
-  if (videos.length === 0) return null;
+  if (!selected) return null;
 
   return (
-    <section className="py-10">
-      <div className="flex items-center gap-4 mb-8">
-        <div className="p-3 bg-red-600 rounded-2xl text-white shadow-lg shadow-red-100">
-          <FiYoutube size={22} />
-        </div>
-        <div>
-          <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight">
-            Видео сан
-          </h2>
-          <p className="text-[11px] text-gray-400 font-bold uppercase tracking-widest">
-            Онцлох видео мэдээллүүд
-          </p>
-        </div>
-      </div>
+    <section className="bg-brand-900 py-20 text-white md:py-28">
+      <div className="wrap">
+        <SectionHeading title="Видео" onDark />
+        <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[1.75fr_1fr]">
+          <figure>
+            <video
+              key={selected.id}
+              controls
+              preload="metadata"
+              playsInline
+              className="aspect-video w-full rounded-2xl bg-slate-950"
+            >
+              {/* The time fragment makes browsers show a first frame instead of black. */}
+              <source src={`${publicPath(selected.videoPath)}#t=0.5`} type="video/mp4" />
+            </video>
+            <figcaption className="mt-5 text-[18px] font-medium leading-snug md:text-[22px]">
+              {selected.title}
+            </figcaption>
+          </figure>
 
-      <div className="bg-gray-900 rounded-[24px] p-5 shadow-xl">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-8">
-            <div className="aspect-video bg-black rounded-xl overflow-hidden">
-              {selected && (
-                <video
-                  key={selected.id}
-                  controls
-                  className="w-full h-full"
-                  autoPlay={false}
-                >
-                  <source
-                    src={getVideoPath(selected.videoPath)}
-                    type="video/mp4"
-                  />
-                </video>
-              )}
-            </div>
-            {selected && (
-              <h3 className="mt-4 text-base font-bold text-white px-1 line-clamp-2">
-                {selected.title}
-              </h3>
-            )}
-          </div>
-
-          <div className="lg:col-span-4 flex flex-col gap-2 max-h-[420px] overflow-y-auto pr-1 custom-scrollbar">
-            <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.2em] mb-1 px-1">
-              Жагсаалт
-            </p>
-            {videos.map((video, idx) => {
-              const isActive = selected?.id === video.id;
-              return (
-                <button
-                  key={video.id}
-                  onClick={() => setSelected(video)}
-                  className={`w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all ${
-                    isActive
-                      ? 'bg-blue-600 text-white'
-                      : 'hover:bg-white/10 text-gray-300'
-                  }`}
-                >
-                  <div
-                    className={`w-7 h-7 flex-shrink-0 rounded-lg flex items-center justify-center ${
-                      isActive ? 'bg-white/20' : 'bg-white/10'
-                    }`}
-                  >
-                    {isActive ? (
-                      <FiPlay size={12} className="text-white" />
-                    ) : (
-                      <span className="text-[10px] font-black text-gray-400">
-                        {idx + 1}
+          {videos.length > 1 && (
+            <ul className="max-h-[460px] space-y-1 overflow-y-auto lg:self-start">
+              {videos.map((video) => {
+                const active = selected.id === video.id;
+                return (
+                  <li key={video.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(video)}
+                      aria-pressed={active}
+                      className={`flex w-full items-center gap-4 rounded-xl p-3 text-left text-[16px] leading-snug transition-colors ${
+                        active ? 'bg-white/12 font-medium text-white' : 'text-white/80 hover:bg-white/8 hover:text-white'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                          active ? 'bg-leaf-500 text-brand-900' : 'bg-white/12 text-white'
+                        }`}
+                      >
+                        <FiPlay size={16} aria-hidden="true" className="ml-0.5 fill-current" />
                       </span>
-                    )}
-                  </div>
-                  <span className="text-[12px] font-semibold line-clamp-2 leading-snug">
-                    {video.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                      <span className="line-clamp-3">{video.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       </div>
     </section>

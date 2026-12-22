@@ -1,17 +1,17 @@
-import AdminNavBar from "@/components/AdminNavbar";
-import AdminLoadingProvider from "@/components/AdminLoadingProvider";
+import type { Metadata } from 'next';
+import AdminLoadingProvider from '@/components/AdminLoadingProvider';
+import AdminNavBar from '@/components/AdminNavbar';
 
-export default function DuzAdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const metadata: Metadata = {
+  title: 'Удирдлага | ЭМДҮЗ',
+  robots: { index: false, follow: false },
+};
+
+export default function DuzAdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className="min-h-dvh lg:pl-64">
       <AdminNavBar />
-      <div className="flex-1 ml-72">
-        <AdminLoadingProvider>{children}</AdminLoadingProvider>
-      </div>
+      <AdminLoadingProvider>{children}</AdminLoadingProvider>
     </div>
   );
 }

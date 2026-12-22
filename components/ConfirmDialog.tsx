@@ -1,6 +1,6 @@
 'use client';
 
-import { FiAlertTriangle, FiInfo } from 'react-icons/fi';
+import { useEffect } from 'react';
 
 type Variant = 'confirm' | 'alert';
 
@@ -10,7 +10,7 @@ export default function ConfirmDialog({
   variant = 'confirm',
   confirmLabel = 'Тийм',
   cancelLabel = 'Үгүй',
-  okLabel = 'OK',
+  okLabel = 'Ойлголоо',
   onConfirm,
   onCancel,
 }: {
@@ -23,46 +23,41 @@ export default function ConfirmDialog({
   onConfirm?: () => void;
   onCancel?: () => void;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel?.();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onCancel]);
+
   if (!open) return null;
 
   const isConfirm = variant === 'confirm';
-  const Icon = isConfirm ? FiAlertTriangle : FiInfo;
-  const accentBg = isConfirm ? 'bg-rose-50' : 'bg-brand-50';
-  const accentText = isConfirm ? 'text-rose-500' : 'text-brand-600';
 
   return (
     <div
-      role="dialog"
+      role="alertdialog"
       aria-modal="true"
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 animate-fadeSlide"
+      aria-label={message}
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/40 p-4"
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-2xl shadow-[var(--shadow-modal)] w-full max-w-sm p-6 text-center"
+        className="pop-in w-full max-w-[400px] rounded-2xl bg-white p-6 shadow-[var(--shadow-pop)]"
       >
-        <div className={`w-14 h-14 mx-auto mb-4 rounded-full ${accentBg} flex items-center justify-center`}>
-          <Icon className={accentText} size={26} />
-        </div>
-        <p className="text-[15px] font-medium text-slate-800 mb-6 leading-relaxed">
-          {message}
-        </p>
-        <div className="flex gap-2">
+        <p className="text-[17px] font-medium leading-relaxed text-slate-900">{message}</p>
+        <div className="mt-6 flex justify-end gap-2">
           {isConfirm && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors"
-            >
+            <button type="button" autoFocus onClick={onCancel} className="btn-ghost">
               {cancelLabel}
             </button>
           )}
           <button
             type="button"
+            autoFocus={!isConfirm}
             onClick={onConfirm}
-            className={`flex-1 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${
-              isConfirm ? 'bg-rose-600 hover:bg-rose-700' : 'bg-brand-600 hover:bg-brand-700'
-            }`}
+            className={isConfirm ? 'btn-danger' : 'btn-primary'}
           >
             {isConfirm ? confirmLabel : okLabel}
           </button>

@@ -1,37 +1,31 @@
 import Link from 'next/link';
-import { FiHome, FiArrowLeft } from 'react-icons/fi';
+import KnotMark from '@/components/KnotMark';
 
 export const metadata = {
-  title: '404 — Хуудас олдсонгүй',
+  title: 'Хуудас олдсонгүй | ЭМДҮЗ',
 };
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-md w-full text-center">
-        <div className="text-[128px] font-extrabold text-brand-600 leading-none tracking-tighter mb-3">
-          404
-        </div>
-        <div className="w-16 h-0.5 bg-brand-600 rounded-full mx-auto mb-6" />
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight mb-3">
+    <div className="relative flex min-h-dvh items-center overflow-hidden">
+      <KnotMark
+        tone="current"
+        className="pointer-events-none absolute -bottom-24 -right-24 w-[420px] text-brand-100 md:w-[640px]"
+      />
+      <div className="wrap relative py-20">
+        <p className="text-[17px] tabular-nums text-slate-500">404</p>
+        <h1 className="mt-2 text-[38px] font-semibold leading-[1.08] tracking-[-0.03em] text-slate-900 md:text-[56px]">
           Хуудас олдсонгүй
         </h1>
-        <p className="text-sm text-slate-500 mb-8 leading-relaxed">
-          Таны хайсан хуудас зөөгдсөн эсвэл хасагдсан байж магадгүй.
+        <p className="mt-4 max-w-[44ch] text-[17px] leading-relaxed text-slate-600">
+          Хаяг өөрчлөгдсөн эсвэл хуудас устсан байж магадгүй. Нүүр хуудаснаас
+          хайж үзнэ үү.
         </p>
-        <div className="flex gap-3 justify-center">
-          <Link
-            href="/"
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-colors"
-          >
-            <FiHome size={16} />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/" className="btn-primary">
             Нүүр хуудас
           </Link>
-          <Link
-            href="/medee"
-            className="flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold rounded-xl border border-slate-200 transition-colors"
-          >
-            <FiArrowLeft size={16} />
+          <Link href="/medee" className="btn-secondary">
             Мэдээ үзэх
           </Link>
         </div>

@@ -4,14 +4,15 @@ import React, { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import axios from 'axios';
 import dynamic from 'next/dynamic';
-import Head from 'next/head';
-import Link from 'next/link';
 import DOMPurify from 'dompurify';
 import { useRouter, useSearchParams } from 'next/navigation';
-import withAuth from '@/components/withAuth';
+import AdminPage from '@/components/admin/AdminPage';
+import { useNotice } from '@/components/admin/useNotice';
 import CustomPageView from '@/components/CustomPageView';
+import withAuth from '@/components/withAuth';
 import MenuPlacementPreview from './MenuPlacementPreview';
-import { jsonFetcher } from '@/utils/swr';
+import { apiError } from '@/utils/apiError';
+import { forget, jsonFetcher } from '@/utils/swr';
 import { ALLOWED_ATTR, ALLOWED_TAGS } from '@/utils/htmlAllowlist';
 import {
   MAX_MENU_DEPTH,
@@ -26,16 +27,7 @@ import {
   type AdminMenuRow,
   type MenuKind,
 } from '@/utils/menuPages';
-import {
-  FiArrowLeft,
-  FiSave,
-  FiInfo,
-  FiEye,
-  FiEdit3,
-  FiExternalLink,
-  FiFileText,
-  FiFolder,
-} from 'react-icons/fi';
+import { FiExternalLink, FiFileText, FiFolder } from 'react-icons/fi';
 
 const TiptapEditor = dynamic(() => import('@/components/TiptapEditor'), {
   ssr: false,
@@ -64,23 +56,18 @@ type FormState = {
   published: boolean;
 };
 
-const inputCls =
-  'w-full border border-slate-200 rounded-xl px-4 py-2.5 text-slate-900 focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 outline-none transition-all text-sm bg-white hover:border-slate-300 placeholder:text-slate-300';
-const labelCls = 'block text-[13px] font-semibold text-slate-700 mb-1.5';
-const hintCls = 'text-[12px] text-slate-400 mt-1.5';
-
 const KIND_CARDS = [
   {
     kind: 'page' as const,
     icon: FiFileText,
     title: 'Хуудас',
-    desc: 'Өөрийн агуулга, хаягтай. Дарахад хуудас нээгдэнэ.',
+    desc: 'Өөрийн агуулга, хаягтай.',
   },
   {
     kind: 'group' as const,
     icon: FiFolder,
-    title: 'Цэс (дэд цэстэй)',
-    desc: 'Dropdown. Дотор нь дэд цэс эсвэл хуудас нэмнэ.',
+    title: 'Дэд цэстэй цэс',
+    desc: 'Дотор нь хуудас, дэд цэс нэмнэ.',
   },
 ];
 
@@ -124,7 +111,7 @@ const TsesNemehForm = () => {
   const [seededId, setSeededId] = useState<number | null>(null);
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const { notice, fail, clear } = useNotice();
 
   // Seed the form once per loaded record (prev-id pattern, no useEffect).
   if (loaded && loaded.id !== seededId) {
@@ -186,7 +173,7 @@ const TsesNemehForm = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    clear();
     setSaving(true);
 
     const payload = {
@@ -203,9 +190,11 @@ const TsesNemehForm = () => {
     try {
       if (isEdit) {
         await axios.put(`/api/menuPages/${idParam}`, payload);
+        void forget('/api/menuPages');
         router.push('/duzadmin/tses');
       } else {
         const res = await axios.post<{ id: number }>('/api/menuPages', payload);
+        void forget('/api/menuPages');
         // An empty dropdown shows nothing on the site, so go straight on to
         // adding its first sub-menu.
         router.push(
@@ -213,342 +202,244 @@ const TsesNemehForm = () => {
         );
       }
     } catch (err) {
-      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-      const serverMsg = axios.isAxiosError(err) ? err.response?.data?.error : undefined;
-      setError(
-        status === 401
-          ? 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү.'
-          : serverMsg || 'Хадгалахад алдаа гарлаа'
-      );
+      fail(apiError(err, 'Хадгалж чадсангүй. Дахин оролдоно уу.'));
       setSaving(false);
     }
   };
 
-  const waitingForRecord = isEdit && !loaded && !loadError;
-  if (waitingForRecord) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-brand-600/20 border-t-brand-600" />
-      </div>
-    );
-  }
-
-  const shownError =
-    error || (loadError ? 'Энэ цэсийг олсонгүй эсвэл татаж чадсангүй.' : '');
   const previewTitle = form.title.trim() || 'Цэсний нэр';
   const pageTitle = isEdit
     ? isGroup ? 'Цэс засах' : 'Хуудас засах'
-    : parentId !== null || parent ? 'Дэд цэс нэмэх' : 'Шинэ цэс нэмэх';
+    : parentId !== null || parent ? 'Дэд цэс нэмэх' : 'Цэс нэмэх';
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
-      <Head>
-        <title>{pageTitle} | Admin</title>
-      </Head>
+    <AdminPage
+      title={pageTitle}
+      back="/duzadmin/tses"
+      width="max-w-[1500px]"
+      loading={isEdit && !loaded && !loadError}
+      notice={
+        notice ??
+        (loadError ? { tone: 'error', message: 'Энэ цэсийг олсонгүй эсвэл татаж чадсангүй.' } : null)
+      }
+      actions={
+        <>
+          {isEdit && !isGroup && loaded?.published && loaded.slug && (
+            <a href={pageHref(loaded.slug)} target="_blank" className="btn-ghost max-sm:hidden">
+              <FiExternalLink size={16} aria-hidden="true" />
+              Сайт дээр үзэх
+            </a>
+          )}
+          <button type="submit" form="menu-form" disabled={saving || !!loadError} className="btn-primary">
+            {saving ? 'Хадгалж байна…' : 'Хадгалах'}
+          </button>
+        </>
+      }
+    >
+      {/* Below xl the two panels become tabs. */}
+      <div role="group" aria-label="Харагдац" className="tabs mb-6 xl:hidden">
+        {(
+          [
+            ['edit', 'Засах'],
+            ['preview', 'Урьдчилан харах'],
+          ] as const
+        ).map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className="tab">
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <form onSubmit={handleSave}>
-        <div className="bg-white/80 backdrop-blur-md border-b border-slate-100 sticky top-0 z-20">
-          <div className="max-w-[1500px] mx-auto px-6 py-4 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <Link
-                href="/duzadmin/tses"
-                className="p-2 rounded-full text-slate-500 hover:bg-slate-100 transition-colors"
-                aria-label="Буцах"
-              >
-                <FiArrowLeft size={20} />
-              </Link>
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold text-slate-900 leading-none truncate">
-                  {pageTitle}
-                </h1>
-                <p className="eyebrow mt-1.5">
-                  Баруун талд сайт дээрх харагдацыг шууд харна
-                </p>
-              </div>
+      <div className="grid items-start gap-12 xl:grid-cols-2">
+        {/* ── Edit ─────────────────────────────────────────── */}
+        <form
+          id="menu-form"
+          onSubmit={handleSave}
+          // A required field in the hidden tab could not be focused, and the
+          // browser would then refuse to save without saying why.
+          onInvalidCapture={() => setTab('edit')}
+          className={`${tab === 'edit' ? '' : 'max-xl:hidden'} min-w-0 space-y-6`}
+        >
+          <fieldset>
+            <legend className="label">Төрөл</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {KIND_CARDS.map(({ kind, icon: Icon, title, desc }) => {
+                const selected = form.kind === kind;
+                return (
+                  <label
+                    key={kind}
+                    className={`flex items-start gap-3 rounded-lg border px-4 py-3 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500 ${
+                      selected ? 'border-brand-500 bg-brand-50' : 'border-slate-300'
+                    } ${isEdit && !selected ? 'opacity-45' : 'cursor-pointer hover:border-brand-500'}`}
+                  >
+                    <input
+                      type="radio"
+                      name="kind"
+                      checked={selected}
+                      disabled={isEdit && !selected}
+                      onChange={() => onKind(kind)}
+                      className="sr-only"
+                    />
+                    <Icon
+                      size={18}
+                      aria-hidden="true"
+                      className={`mt-0.5 shrink-0 ${selected ? 'text-brand-600' : 'text-slate-400'}`}
+                    />
+                    <span>
+                      <span className="block text-[15px] font-medium text-slate-900">{title}</span>
+                      <span className="block text-[14px] leading-snug text-slate-600">{desc}</span>
+                    </span>
+                  </label>
+                );
+              })}
             </div>
+            {isEdit && <p className="hint">Үүссэн цэсийн төрлийг өөрчлөх боломжгүй.</p>}
+          </fieldset>
 
-            <div className="flex items-center gap-2">
-              {isEdit && !isGroup && loaded?.published && loaded.slug && (
-                <a
-                  href={pageHref(loaded.slug)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-ghost hidden sm:inline-flex"
-                >
-                  <FiExternalLink size={15} />
-                  Сайт дээр нээх
-                </a>
-              )}
-              <button type="submit" disabled={saving} className="btn-primary">
-                {saving ? (
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                ) : (
-                  <FiSave size={16} />
-                )}
-                Хадгалах
-              </button>
-            </div>
+          <div>
+            <label htmlFor="title" className="label">
+              Цэсний нэр
+            </label>
+            <input
+              id="title"
+              value={form.title}
+              onChange={(e) => onTitle(e.target.value)}
+              required
+              maxLength={MENU_LIMITS.title}
+              className="field"
+            />
+            {!isGroup && <p className="hint">Хуудасны гарчиг мөн энэ байна.</p>}
           </div>
-        </div>
 
-        <div className="max-w-[1500px] mx-auto px-6 mt-6">
-          {shownError && (
-            <div className="mb-5 bg-rose-50 border-l-4 border-rose-500 text-rose-700 p-4 rounded-r-xl text-sm font-semibold flex items-center gap-3">
-              <FiInfo className="flex-shrink-0" />
-              <span>{shownError}</span>
+          <div>
+            <label htmlFor="placement" className="label">
+              Байршил
+            </label>
+            <select
+              id="placement"
+              value={form.placement}
+              onChange={(e) => update('placement', e.target.value)}
+              className="field"
+            >
+              {options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+              {!options.some((o) => o.value === form.placement) && (
+                <option value={form.placement}>Сонгосон байршил</option>
+              )}
+            </select>
+            <p className="hint">
+              Бэлэн цэсний дотор ч нэмж болно, жишээ нь «Бидний тухай › Ажлын алба». Хамгийн ихдээ{' '}
+              {MAX_MENU_DEPTH} түвшин.
+            </p>
+          </div>
+
+          {!isGroup && (
+            <div>
+              <label htmlFor="slug" className="label">
+                Хуудасны хаяг
+              </label>
+              <div className="flex">
+                <span className="inline-flex items-center rounded-l-lg border border-r-0 border-slate-300 bg-slate-50 px-3 text-[15px] text-slate-500">
+                  /khuudas/
+                </span>
+                <input
+                  id="slug"
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    update('slug', e.target.value.toLowerCase());
+                  }}
+                  required
+                  maxLength={MENU_LIMITS.slug}
+                  className="field rounded-l-none"
+                />
+              </div>
+              <p className="hint">Нэрээс автоматаар үүснэ. Латин жижиг үсэг, тоо, зураас ашиглана.</p>
             </div>
           )}
 
-          {/* Below xl the two panels become tabs */}
-          <div className="xl:hidden mb-5 inline-flex rounded-xl bg-slate-100 p-1">
-            {(
-              [
-                ['edit', 'Засах', FiEdit3],
-                ['preview', 'Урьдчилан харах', FiEye],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors ${
-                  tab === key
-                    ? 'bg-white text-brand-700 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
+          <div className="grid gap-6 sm:grid-cols-[160px_1fr]">
+            <div>
+              <label htmlFor="sortOrder" className="label">
+                Дараалал
+              </label>
+              <input
+                id="sortOrder"
+                type="number"
+                value={form.sortOrder}
+                onChange={(e) => update('sortOrder', e.target.value)}
+                min={-MENU_LIMITS.sortOrder}
+                max={MENU_LIMITS.sortOrder}
+                className="field"
+              />
+              <p className="hint">Бага тоо түрүүлнэ.</p>
+            </div>
+            <label className="flex cursor-pointer items-start gap-3 sm:pt-8">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) => update('published', e.target.checked)}
+                className="mt-1 h-4 w-4 accent-brand-600"
+              />
+              <span>
+                <span className="block text-[15px] font-medium text-slate-900">Сайтад нийтлэх</span>
+                <span className="block text-[14px] leading-snug text-slate-600">
+                  {isGroup
+                    ? 'Болиулбал дотор нь байгаа бүх цэс нуугдана.'
+                    : 'Болиулбал ноорог хэвээр үлдэнэ.'}
+                </span>
+              </span>
+            </label>
           </div>
 
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-            {/* ── Edit ─────────────────────────────────────────── */}
-            <div
-              className={`${tab === 'edit' ? 'block' : 'hidden'} xl:block space-y-6 min-w-0`}
-            >
-              <div className="card p-6 space-y-5">
-                <div>
-                  <span className={labelCls}>Төрөл</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {KIND_CARDS.map(({ kind, icon: Icon, title, desc }) => {
-                      const selected = form.kind === kind;
-                      return (
-                        <button
-                          key={kind}
-                          type="button"
-                          disabled={isEdit && !selected}
-                          onClick={() => onKind(kind)}
-                          className={`text-left flex items-start gap-3 rounded-xl border px-4 py-3 transition-all ${
-                            selected
-                              ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          } ${isEdit && !selected ? 'opacity-40 cursor-not-allowed' : ''}`}
-                        >
-                          <span
-                            className={`mt-0.5 w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-lg ${
-                              selected ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500'
-                            }`}
-                          >
-                            <Icon size={15} />
-                          </span>
-                          <span>
-                            <span className="block text-[13px] font-semibold text-slate-900">
-                              {title}
-                            </span>
-                            <span className="block text-[12px] text-slate-500 leading-snug mt-0.5">
-                              {desc}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {isEdit && (
-                    <p className={hintCls}>Үүссэн цэсийн төрлийг өөрчлөх боломжгүй.</p>
-                  )}
+          {isGroup ? (
+            <p className="rounded-lg bg-slate-50 px-4 py-3 text-[15px] leading-relaxed text-slate-600">
+              Хадгалсны дараа дотор нь эхний дэд цэсийг нэмэх хуудас нээгдэнэ. Дотор нь нийтэлсэн
+              цэс байхгүй бол сайтад харагдахгүй.
+            </p>
+          ) : (
+            <div>
+              <p className="label">Агуулга</p>
+              <TiptapEditor content={form.content} setContent={(html) => update('content', html)} tall />
+            </div>
+          )}
+        </form>
+
+        {/* ── Live preview ─────────────────────────────────── */}
+        <div
+          className={`${tab === 'preview' ? '' : 'max-xl:hidden'} min-w-0 space-y-8 xl:sticky xl:top-[108px]`}
+        >
+          <section>
+            <h2 className="label">Цэсэнд ингэж харагдана</h2>
+            <MenuPlacementPreview
+              title={form.title}
+              kind={form.kind}
+              parent={parent}
+              chain={chain}
+              rootBuiltin={rootBuiltin}
+            />
+          </section>
+
+          {!isGroup && (
+            <section>
+              <h2 className="label">Хуудас ингэж харагдана</h2>
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2 text-[14px] text-slate-500">
+                  <span className="truncate">{pageHref(form.slug || 'huudas')}</span>
+                  {!form.published && <span className="badge bg-amber-50 text-amber-800">Ноорог</span>}
                 </div>
-
-                <div>
-                  <label htmlFor="title" className={labelCls}>
-                    Цэсний нэр
-                  </label>
-                  <input
-                    id="title"
-                    value={form.title}
-                    onChange={(e) => onTitle(e.target.value)}
-                    required
-                    maxLength={MENU_LIMITS.title}
-                    placeholder="Жишээ: Хөгжлийн бодлого"
-                    className={inputCls}
-                  />
-                  <p className={hintCls}>
-                    {isGroup
-                      ? 'Цэсний мөрөнд харагдах нэр.'
-                      : 'Цэсэнд харагдах нэр бөгөөд хуудасны гарчиг болно.'}
-                  </p>
-                </div>
-
-                <div>
-                  <label htmlFor="placement" className={labelCls}>
-                    Цэсний байршил
-                  </label>
-                  <select
-                    id="placement"
-                    value={form.placement}
-                    onChange={(e) => update('placement', e.target.value)}
-                    className={inputCls}
-                  >
-                    {options.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                    {!options.some((o) => o.value === form.placement) && (
-                      <option value={form.placement}>Сонгосон байршил</option>
-                    )}
-                  </select>
-                  <p className={hintCls}>
-                    Цэс хамгийн ихдээ {MAX_MENU_DEPTH} түвшинтэй. Бэлэн цэсний
-                    зүйл (жишээ нь «Бидний тухай › Ажлын алба») дотор ч нэмж болно.
-                  </p>
-                </div>
-
-                {!isGroup && (
-                  <div>
-                    <label htmlFor="slug" className={labelCls}>
-                      Хуудасны хаяг (URL)
-                    </label>
-                    <div className="flex items-stretch">
-                      <span className="inline-flex items-center px-3 text-[13px] text-slate-400 bg-slate-50 border border-r-0 border-slate-200 rounded-l-xl">
-                        /khuudas/
-                      </span>
-                      <input
-                        id="slug"
-                        value={form.slug}
-                        onChange={(e) => {
-                          setSlugTouched(true);
-                          update('slug', e.target.value.toLowerCase());
-                        }}
-                        required
-                        maxLength={MENU_LIMITS.slug}
-                        placeholder="hugjliin-bodlogo"
-                        className={`${inputCls} rounded-l-none`}
-                      />
-                    </div>
-                    <p className={hintCls}>
-                      Нэрээс автоматаар үүснэ. Жижиг латин үсэг, тоо, «-» ашиглана.
-                    </p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="sortOrder" className={labelCls}>
-                      Дараалал
-                    </label>
-                    <input
-                      id="sortOrder"
-                      type="number"
-                      value={form.sortOrder}
-                      onChange={(e) => update('sortOrder', e.target.value)}
-                      min={-MENU_LIMITS.sortOrder}
-                      max={MENU_LIMITS.sortOrder}
-                      className={inputCls}
-                    />
-                    <p className={hintCls}>Бага тоотой нь түрүүлж харагдана.</p>
-                  </div>
-
-                  <div>
-                    <span className={labelCls}>Төлөв</span>
-                    <label className="flex items-start gap-3 rounded-xl border border-slate-200 px-4 py-2.5 cursor-pointer hover:border-slate-300">
-                      <input
-                        type="checkbox"
-                        checked={form.published}
-                        onChange={(e) => update('published', e.target.checked)}
-                        className="mt-0.5 h-4 w-4 accent-brand-600"
-                      />
-                      <span className="text-[13px] text-slate-700 leading-snug">
-                        <span className="font-semibold">Сайтад нийтлэх</span>
-                        <br />
-                        <span className="text-slate-400">
-                          {isGroup
-                            ? 'Идэвхгүй бол дотор нь байгаа бүх цэс нуугдана.'
-                            : 'Идэвхгүй бол ноорог хэвээр үлдэнэ.'}
-                        </span>
-                      </span>
-                    </label>
-                  </div>
+                <div className="max-h-[calc(100vh-24rem)] min-h-[320px] overflow-y-auto">
+                  <CustomPageView title={previewTitle} html={previewHtml} preview />
                 </div>
               </div>
-
-              {isGroup ? (
-                <div className="card p-6 flex items-start gap-3 bg-amber-50/50 border-amber-100">
-                  <FiInfo className="text-amber-600 mt-0.5 flex-shrink-0" />
-                  <p className="text-[13px] text-slate-600 leading-relaxed">
-                    Энэ цэс өөрөө хуудас биш, зөвхөн dropdown юм. Хадгалсны дараа
-                    дотор нь эхний дэд цэсийг нэмэх хуудас автоматаар нээгдэнэ.
-                    Дотор нь нэг ч цэс байхгүй бол сайтад харагдахгүй.
-                  </p>
-                </div>
-              ) : (
-                <div className="card p-6">
-                  <label className={labelCls}>Агуулга</label>
-                  <div className="rounded-2xl border border-slate-100 bg-slate-50/40 p-1">
-                    <TiptapEditor
-                      content={form.content}
-                      setContent={(html) => update('content', html)}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* ── Live preview ─────────────────────────────────── */}
-            <div
-              className={`${tab === 'preview' ? 'block' : 'hidden'} xl:block xl:sticky xl:top-24 space-y-4 min-w-0`}
-            >
-              <div>
-                <p className="eyebrow mb-2">Цэсэнд харагдах байдал</p>
-                <MenuPlacementPreview
-                  title={form.title}
-                  kind={form.kind}
-                  parent={parent}
-                  chain={chain}
-                  rootBuiltin={rootBuiltin}
-                />
-              </div>
-
-              {!isGroup && (
-                <div>
-                  <p className="eyebrow mb-2">Хуудас сайт дээр иймэрхүү харагдана</p>
-                  <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-[var(--shadow-card)]">
-                    <div className="flex items-center gap-3 px-4 py-2.5 bg-slate-100 border-b border-slate-200">
-                      <div className="flex gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-rose-300" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-amber-300" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-300" />
-                      </div>
-                      <div className="flex-1 truncate rounded-md bg-white px-3 py-1 text-[12px] text-slate-500">
-                        {pageHref(form.slug || 'huudas')}
-                      </div>
-                      {!form.published && (
-                        <span className="badge bg-amber-50 text-amber-700">Ноорог</span>
-                      )}
-                    </div>
-
-                    <div className="max-h-[calc(100vh-22rem)] min-h-[320px] overflow-y-auto bg-slate-50">
-                      <CustomPageView title={previewTitle} html={previewHtml} preview />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+            </section>
+          )}
         </div>
-      </form>
-    </div>
+      </div>
+    </AdminPage>
   );
 };
 

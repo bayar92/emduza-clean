@@ -1,310 +1,235 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import useSWR from 'swr';
 import axios from 'axios';
-import { jsonFetcher } from '@/utils/swr';
-import TopNavBar from '@/components/TopNavBarClient';
+import { FiCheck, FiMail, FiMapPin, FiPhone } from 'react-icons/fi';
 import FooterNavBar from '@/components/FooterNavBarClient';
-import QuestionField from './QuestionField';
-import {
-  FiSend,
-  FiCheckCircle,
-  FiMessageSquare,
-  FiClipboard,
-  FiArrowLeft,
-} from 'react-icons/fi';
+import PageHeader from '@/components/PageHeader';
+import TopNavBar from '@/components/TopNavBarClient';
+import { DEFAULT_CONTACT, mailtoHref, telHref, type ContactInfoData } from '@/utils/contact';
+import { jsonFetcher } from '@/utils/swr';
+import QuestionField, { type Question } from './QuestionField';
 
-type QuestionType = 'TEXT' | 'YES_NO' | 'MULTIPLE_CHOICE' | 'MULTIPLE_CHOICE_FOLLOWUP';
-type Question = {
-  id: number;
-  parentId: number | null;
-  triggerValue: string | null;
-  type: QuestionType;
-  text: string;
-  options: string[] | null;
-};
 type Topic = { id: number; title: string; questions: Question[] };
-type Mode = 'simple' | 'survey';
+type Contact = { name: string; phone: string; email: string };
 
-const inputCls =
-  'w-full border border-slate-200 rounded-xl px-4 py-3 text-slate-900 focus:ring-4 focus:ring-brand-500/10 focus:border-brand-500 outline-none transition-all text-sm bg-white placeholder:text-slate-300';
-const labelCls = 'block text-[13px] font-semibold text-slate-700 mb-2';
+const MODES = [
+  {
+    id: 'simple',
+    label: 'Чөлөөт санал',
+    text: 'Санал, хүсэлт, гомдлоо өөрийн үгээр бичиж илгээнэ үү.',
+  },
+  {
+    id: 'survey',
+    label: 'Судалгаа',
+    text: 'Сэдвээ сонгоод бэлтгэсэн асуултуудад хариулна уу.',
+  },
+] as const;
 
 export default function SanalKhuseltPage() {
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<(typeof MODES)[number]['id']>('simple');
   const [done, setDone] = useState(false);
+  // Shared by both forms, so switching between them keeps what was typed.
+  const [contact, setContact] = useState<Contact>({ name: '', phone: '', email: '' });
 
-  if (done) {
-    return (
-      <Shell>
-        <div className="min-h-[60vh] flex items-center justify-center px-6">
-          <div className="max-w-md text-center">
-            <FiCheckCircle className="mx-auto text-brand-600 mb-4" size={48} />
-            <h1 className="text-xl font-bold text-slate-900 mb-2">
-              Баярлалаа!
-            </h1>
-            <p className="text-slate-500 text-sm">
-              Таны санал хүсэлт амжилттай хүлээн авагдлаа.
-            </p>
-          </div>
-        </div>
-      </Shell>
-    );
-  }
-
-  if (!mode) {
-    return (
-      <Shell>
-        <div className="max-w-2xl mx-auto px-6 py-16">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="bg-brand-600 p-2.5 rounded-xl text-white">
-              <FiMessageSquare size={20} />
-            </div>
-            <h1 className="text-2xl font-bold text-slate-900">Санал хүсэлт</h1>
-          </div>
-          <p className="text-slate-500 text-sm mb-10">
-            Танай санал хүсэлт бидэнд чухал. Доорхоос сонгоно уу.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <ModeCard
-              icon={<FiMessageSquare size={22} />}
-              title="Санал хүсэлт"
-              description="Ямар нэгэн зүйлийн талаар чөлөөтэй санал хүсэлтээ бичиж илгээнэ."
-              onClick={() => setMode('simple')}
-            />
-            <ModeCard
-              icon={<FiClipboard size={22} />}
-              title="Судалгаа"
-              description="Тодорхой сэдвийн дагуу бэлтгэсэн асуултуудад хариулна."
-              onClick={() => setMode('survey')}
-            />
-          </div>
-        </div>
-      </Shell>
-    );
-  }
-
-  return (
-    <Shell>
-      <div className="max-w-2xl mx-auto px-6 py-16 min-h-[60vh]">
-        <button
-          type="button"
-          onClick={() => setMode(null)}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-brand-600 mb-6 transition-colors"
-        >
-          <FiArrowLeft size={15} /> Буцах
-        </button>
-
-        {mode === 'simple' ? (
-          <SimpleForm onDone={() => setDone(true)} />
-        ) : (
-          <SurveyForm onDone={() => setDone(true)} />
-        )}
-      </div>
-    </Shell>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <TopNavBar />
-      {children}
+      <PageHeader
+        title="Санал хүсэлт"
+        description="Таны санал тусламж, үйлчилгээг сайжруулахад тусална."
+      />
+      <div className="wrap grid min-h-[50vh] items-start gap-6 py-10 md:py-16 lg:grid-cols-[minmax(0,760px)_1fr] lg:gap-10">
+        <div className="card p-5 shadow-[var(--shadow-card)] md:p-9">
+          {done ? (
+            <Thanks onAgain={() => setDone(false)} />
+          ) : (
+            <>
+              <div role="group" aria-label="Илгээх хэлбэр" className="tabs">
+                {MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="tab"
+                    aria-pressed={mode === m.id}
+                    onClick={() => setMode(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mb-8 mt-6 text-[16px] text-slate-600">
+                {MODES.find((m) => m.id === mode)!.text}
+              </p>
+              {mode === 'simple' ? (
+                <SimpleForm contact={contact} setContact={setContact} onDone={() => setDone(true)} />
+              ) : (
+                <SurveyForm contact={contact} setContact={setContact} onDone={() => setDone(true)} />
+              )}
+            </>
+          )}
+        </div>
+        <ContactPanel />
+      </div>
       <FooterNavBar />
     </>
   );
 }
 
-function ModeCard({
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  onClick: () => void;
-}) {
+/** Other ways to reach the council. The same details as in the footer. */
+function ContactPanel() {
+  const { data } = useSWR<ContactInfoData>('/api/contact', jsonFetcher, { revalidateOnFocus: false });
+  const contact = data ?? DEFAULT_CONTACT;
+  const rows = [
+    { icon: FiPhone, label: 'Утас', text: contact.phone, href: telHref(contact.phone) },
+    { icon: FiMail, label: 'Цахим шуудан', text: contact.email, href: mailtoHref(contact.email) },
+    { icon: FiMapPin, label: 'Хаяг', text: contact.address, href: null },
+  ].filter((row) => row.text);
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="text-left p-6 rounded-2xl border border-slate-200 bg-white hover:border-brand-400 hover:shadow-lg transition-all group"
-    >
-      <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4 group-hover:bg-brand-600 group-hover:text-white transition-colors">
-        {icon}
-      </div>
-      <h2 className="font-bold text-slate-900 mb-1.5">{title}</h2>
-      <p className="text-sm text-slate-500 leading-relaxed">{description}</p>
-    </button>
+    <aside className="rounded-2xl bg-brand-50 p-5 md:p-7 lg:sticky lg:top-28">
+      <h2 className="text-[20px] font-semibold tracking-[-0.01em] text-slate-900">Бусад холбоо барих суваг</h2>
+      <dl className="mt-5 space-y-5">
+        {rows.map(({ icon: Icon, label, text, href }) => (
+          <div key={label} className="grid grid-cols-[44px_1fr] items-center gap-x-4">
+            <span className="row-span-2 flex h-11 w-11 items-center justify-center self-start rounded-full bg-white text-brand-600">
+              <Icon size={19} aria-hidden="true" />
+            </span>
+            <dt className="text-[14px] leading-tight text-slate-600">{label}</dt>
+            <dd className="mt-1 text-[16px] font-medium leading-snug text-slate-900">
+              {href ? (
+                <a href={href} className="underline-offset-4 hover:text-brand-700 hover:underline">
+                  {text}
+                </a>
+              ) : (
+                text
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
   );
 }
 
-function SimpleForm({ onDone }: { onDone: () => void }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [message, setMessage] = useState('');
+function Thanks({ onAgain }: { onAgain: () => void }) {
+  return (
+    <div role="status">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-leaf-100 text-leaf-700">
+        <FiCheck size={24} aria-hidden="true" />
+      </span>
+      <h2 className="mt-5 text-[26px] font-semibold tracking-[-0.02em] text-slate-900">
+        Санал тань хүлээн авлаа
+      </h2>
+      <p className="mt-2 text-[16px] text-slate-600">Цаг гаргаж илгээсэнд баярлалаа.</p>
+      <button type="button" onClick={onAgain} className="btn-secondary mt-7">
+        Дахин санал илгээх
+      </button>
+    </div>
+  );
+}
+
+type FormProps = {
+  contact: Contact;
+  setContact: (c: Contact) => void;
+  onDone: () => void;
+};
+
+/** Sends to /api/feedback and keeps the button / error state. */
+function useSubmit(onDone: () => void) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (payload: Record<string, unknown>) => {
     setError('');
     setSubmitting(true);
     try {
-      await axios.post('/api/feedback', { name, email, phone, message });
+      await axios.post('/api/feedback', payload);
       onDone();
+      window.scrollTo({ top: 0 });
     } catch (err) {
       const msg = axios.isAxiosError(err) ? err.response?.data?.error : null;
-      setError(msg || 'Хүсэлт илгээхэд алдаа гарлаа.');
+      setError(msg || 'Илгээж чадсангүй. Интернэт холболтоо шалгаад дахин оролдоно уу.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  return { error, submitting, submit };
+}
+
+function SimpleForm({ contact, setContact, onDone }: FormProps) {
+  const [message, setMessage] = useState('');
+  const { error, submitting, submit } = useSubmit(onDone);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <h1 className="text-xl font-bold text-slate-900">Санал хүсэлт илгээх</h1>
-
-      {error && (
-        <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-semibold rounded-r-xl">
-          {error}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div>
-          <label className={labelCls}>Нэр</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={200}
-            className={inputCls}
-            placeholder="Таны нэр"
-          />
-        </div>
-        <div>
-          <label className={labelCls}>Утасны дугаар</label>
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            maxLength={30}
-            className={inputCls}
-            placeholder="99001122"
-          />
-        </div>
-      </div>
-
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit({ ...contact, message });
+      }}
+      className="space-y-6"
+    >
       <div>
-        <label className={labelCls}>Имэйл хаяг</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className={inputCls}
-          placeholder="you@example.com"
-        />
-      </div>
-
-      <div>
-        <label className={labelCls}>Санал хүсэлт</label>
+        <label htmlFor="message" className="label">
+          Санал хүсэлт
+        </label>
         <textarea
+          id="message"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           required
-          rows={5}
-          className={inputCls}
-          placeholder="Санал хүсэлтээ энд бичнэ үү..."
+          rows={6}
+          className="field"
         />
       </div>
-
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-lg shadow-brand-100 transition-all active:scale-95"
-      >
-        <FiSend size={16} />
-        Илгээх
-      </button>
+      <ContactFields contact={contact} setContact={setContact} />
+      <FormFooter error={error} submitting={submitting} />
     </form>
   );
 }
 
-function SurveyForm({ onDone }: { onDone: () => void }) {
+function SurveyForm({ contact, setContact, onDone }: FormProps) {
   const { data: topics } = useSWR<Topic[]>('/api/feedbackTopics', jsonFetcher);
-
   const [topicId, setTopicId] = useState<number | null>(null);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const [error, setError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const { error, submitting, submit } = useSubmit(onDone);
 
-  const selectedTopic = topics?.find((t) => t.id === topicId) ?? null;
-  const topLevelQuestions =
-    selectedTopic?.questions.filter((q) => q.parentId === null) ?? [];
+  if (topics?.length === 0) {
+    return <p className="text-[16px] text-slate-500">Одоогоор нээлттэй судалгаа алга.</p>;
+  }
 
-  const setAnswer = (questionId: number, value: string) =>
-    setAnswers((prev) => ({ ...prev, [questionId]: value }));
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (!topicId) {
-      setError('Сэдэв сонгоно уу.');
-      return;
-    }
-    setSubmitting(true);
-
-    try {
-      await axios.post('/api/feedback', {
-        topicId,
-        name,
-        email,
-        phone,
-        answers: Object.entries(answers).map(([questionId, answer]) => ({
-          questionId: Number(questionId),
-          answer,
-        })),
-      });
-      onDone();
-    } catch (err) {
-      const msg = axios.isAxiosError(err) ? err.response?.data?.error : null;
-      setError(msg || 'Хүсэлт илгээхэд алдаа гарлаа.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const topic = topics?.find((t) => t.id === topicId) ?? null;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <h1 className="text-xl font-bold text-slate-900">Судалгаа бөглөх</h1>
-
-      {error && (
-        <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-semibold rounded-r-xl">
-          {error}
-        </div>
-      )}
-
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit({
+          topicId,
+          ...contact,
+          answers: Object.entries(answers).map(([questionId, answer]) => ({
+            questionId: Number(questionId),
+            answer,
+          })),
+        });
+      }}
+      className="space-y-6"
+    >
       <div>
-        <label className={labelCls}>Сэдэв</label>
+        <label htmlFor="topic" className="label">
+          Сэдэв
+        </label>
         <select
+          id="topic"
           value={topicId ?? ''}
           onChange={(e) => {
             setTopicId(e.target.value ? Number(e.target.value) : null);
             setAnswers({});
           }}
           required
-          className={inputCls}
+          className="field"
         >
           <option value="" disabled>
             Сэдэв сонгоно уу
@@ -317,61 +242,70 @@ function SurveyForm({ onDone }: { onDone: () => void }) {
         </select>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div>
-          <label className={labelCls}>Нэр</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={200}
-            className={inputCls}
-            placeholder="Таны нэр"
+      {topic?.questions
+        .filter((q) => q.parentId === null)
+        .map((q) => (
+          <QuestionField
+            key={q.id}
+            question={q}
+            allQuestions={topic.questions}
+            answers={answers}
+            setAnswer={(id, value) => setAnswers((prev) => ({ ...prev, [id]: value }))}
           />
-        </div>
-        <div>
-          <label className={labelCls}>Утасны дугаар</label>
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-            maxLength={30}
-            className={inputCls}
-            placeholder="99001122"
-          />
-        </div>
-      </div>
+        ))}
 
-      <div>
-        <label className={labelCls}>Имэйл хаяг</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className={inputCls}
-          placeholder="you@example.com"
-        />
-      </div>
-
-      {topLevelQuestions.map((q) => (
-        <QuestionField
-          key={q.id}
-          question={q}
-          allQuestions={selectedTopic?.questions ?? []}
-          answers={answers}
-          setAnswer={setAnswer}
-        />
-      ))}
-
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex items-center gap-2 px-6 py-3 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl shadow-lg shadow-brand-100 transition-all active:scale-95"
-      >
-        <FiSend size={16} />
-        Илгээх
-      </button>
+      <ContactFields contact={contact} setContact={setContact} />
+      <FormFooter error={error} submitting={submitting} />
     </form>
+  );
+}
+
+function ContactFields({ contact, setContact }: Pick<FormProps, 'contact' | 'setContact'>) {
+  const id = useId();
+  const field = (key: keyof Contact) => ({
+    id: `${id}-${key}`,
+    value: contact[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setContact({ ...contact, [key]: e.target.value }),
+    required: true,
+    className: 'field',
+  });
+
+  return (
+    <div className="grid gap-6 sm:grid-cols-2">
+      <div>
+        <label htmlFor={`${id}-name`} className="label">
+          Нэр
+        </label>
+        <input {...field('name')} maxLength={200} autoComplete="name" />
+      </div>
+      <div>
+        <label htmlFor={`${id}-phone`} className="label">
+          Утасны дугаар
+        </label>
+        <input {...field('phone')} type="tel" maxLength={30} autoComplete="tel" />
+      </div>
+      <div className="sm:col-span-2">
+        <label htmlFor={`${id}-email`} className="label">
+          Имэйл хаяг
+        </label>
+        <input {...field('email')} type="email" autoComplete="email" />
+      </div>
+    </div>
+  );
+}
+
+function FormFooter({ error, submitting }: { error: string; submitting: boolean }) {
+  return (
+    <div className="space-y-5">
+      {error && (
+        <p role="alert" className="rounded-lg bg-rose-50 px-4 py-3 text-[15px] text-rose-800">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={submitting} className="btn-primary">
+        {submitting ? 'Илгээж байна…' : 'Илгээх'}
+      </button>
+    </div>
   );
 }

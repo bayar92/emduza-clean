@@ -20,11 +20,11 @@ export default async function CustomPage({ params }: Props) {
   if (!page) notFound();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <>
       <TopNavBar />
       {/* content is sanitized on write (see /api/menuPages) */}
       <CustomPageView title={page.title} html={page.content} />
       <FooterNavBar />
-    </div>
+    </>
   );
 }

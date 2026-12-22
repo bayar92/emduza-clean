@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import { FiAlertTriangle } from 'react-icons/fi';
 
 export default function Error({
   error,
@@ -15,23 +14,25 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-[var(--shadow-card)] border border-slate-100 p-8 text-center">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-rose-50 flex items-center justify-center">
-          <FiAlertTriangle className="text-rose-500" size={28} />
-        </div>
-        <h2 className="text-lg font-bold text-slate-900 mb-2">
-          Алдаа гарлаа
-        </h2>
-        <p className="text-sm text-slate-500 mb-6 leading-relaxed">
-          Уучлаарай, хүсэлтийг боловсруулах явцад асуудал гарлаа.
+    <div className="flex min-h-[80dvh] items-center">
+      <div className="wrap py-20">
+        <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.025em] text-slate-900 md:text-[46px]">
+          Хуудсыг нээж чадсангүй
+        </h1>
+        <p className="mt-4 max-w-[46ch] text-[17px] leading-relaxed text-slate-600">
+          Сервертэй холбогдоход алдаа гарлаа. Дахин оролдоно уу, эсвэл хэдэн
+          минутын дараа эргэж ороорой.
         </p>
-        <button
-          onClick={reset}
-          className="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl transition-colors"
-        >
-          Дахин оролдох
-        </button>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <button type="button" onClick={reset} className="btn-primary">
+            Дахин оролдох
+          </button>
+          {/* A full page load, so a broken client state is not carried along. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/" className="btn-secondary">
+            Нүүр хуудас
+          </a>
+        </div>
       </div>
     </div>
   );

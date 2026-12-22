@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
+import type { Metadata } from 'next';
+import { Roboto } from 'next/font/google';
+import './globals.css';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+// "cyrillic-ext" carries Ө/ө and Ү/ү. Without preloading it those letters
+// flash in a different font than the rest of the word.
+const roboto = Roboto({
+  variable: '--font-roboto',
+  subsets: ['cyrillic', 'cyrillic-ext', 'latin'],
 });
 
 export const metadata: Metadata = {
-  title: "ЭМДҮЗ",
-  description: "Эрүүл мэндийн даатгалын үндэсний зөвлөл",
-  icons: { icon: "/images/favicon.ico" },
+  title: 'ЭМДҮЗ',
+  description: 'Эрүүл мэндийн даатгалын үндэсний зөвлөл',
+  icons: { icon: '/images/favicon.ico' },
 };
 
 export default function RootLayout({
@@ -24,10 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="mn">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="mn" className={roboto.variable}>
+      <body>
         <main>{children}</main>
       </body>
     </html>

@@ -1,71 +1,89 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import axios from 'axios';
-import Image from 'next/image';
-import { useDialog } from './useDialog';
 import {
-  FiHome,
-  FiClipboard,
-  FiUsers,
-  FiLayers,
-  FiDatabase,
-  FiVideo,
-  FiArchive,
-  FiPieChart,
-  FiLogOut,
-  FiChevronDown,
-  FiChevronUp,
+  FiBarChart2,
+  FiBriefcase,
+  FiExternalLink,
   FiFileText,
-  FiActivity,
+  FiGrid,
+  FiHome,
+  FiInfo,
+  FiLogOut,
+  FiMenu,
   FiMessageSquare,
   FiPhone,
-  FiMenu,
+  FiTrendingUp,
+  FiUser,
+  FiUsers,
+  FiVideo,
+  FiX,
 } from 'react-icons/fi';
+import LogoLight from './LogoLight';
+import { useDialog } from './useDialog';
 
 type NavItem = {
   href: string;
   icon: React.ElementType;
   label: string;
+  /** Address of the form belonging to this list, when it is named differently. */
+  form?: string;
 };
 
-const NAV_ITEMS: NavItem[] = [
-  { href: '/duzadmin', icon: FiActivity, label: 'Дашбоард' },
-  { href: '/duzadmin/mendchilgee', icon: FiHome, label: 'Даргын мэндчилгээ' },
+// Grouped the way the public site is, so admins find a page where visitors do.
+const NAV: { title?: string; items: NavItem[] }[] = [
+  { items: [{ href: '/duzadmin', icon: FiHome, label: 'Эхлэл' }] },
   {
-    href: '/duzadmin/emduzTaniltsuulga',
-    icon: FiClipboard,
-    label: 'ЭМДҮЗ танилцуулга',
+    title: 'Агуулга',
+    items: [
+      { href: '/duzadmin/medee', icon: FiFileText, label: 'Мэдээ', form: '/duzadmin/medeeNemeh' },
+      { href: '/duzadmin/VideoMedee', icon: FiVideo, label: 'Видео мэдээ' },
+      { href: '/duzadmin/shiidwer', icon: FiBriefcase, label: 'Эрх зүй' },
+      { href: '/duzadmin/taillan/sankhuu', icon: FiBarChart2, label: 'Санхүүгийн тайлан' },
+      { href: '/duzadmin/taillan/uil-ajillagaa', icon: FiTrendingUp, label: 'Үйл ажиллагааны тайлан' },
+    ],
   },
   {
-    href: '/duzadmin/emduzGishuud',
-    icon: FiUsers,
-    label: 'Гишүүдийн танилцуулга',
+    title: 'Бидний тухай',
+    items: [
+      { href: '/duzadmin/emduzTaniltsuulga', icon: FiInfo, label: 'ЭМДҮЗ танилцуулга' },
+      { href: '/duzadmin/mendchilgee', icon: FiUser, label: 'Даргын мэндчилгээ' },
+      { href: '/duzadmin/emduzGishuud', icon: FiUsers, label: 'Гишүүд', form: '/duzadmin/gishuud' },
+      { href: '/duzadmin/aaTaniltsuulga', icon: FiGrid, label: 'Ажлын алба' },
+    ],
   },
   {
-    href: '/duzadmin/aaTaniltsuulga',
-    icon: FiArchive,
-    label: 'Ажлын албаны танилцуулга',
-  },
-  { href: '/duzadmin/shiidwer', icon: FiLayers, label: 'Эрх зүй' },
-  { href: '/duzadmin/medee', icon: FiDatabase, label: 'Мэдээ мэдээлэл' },
-  { href: '/duzadmin/VideoMedee', icon: FiVideo, label: 'Видео мэдээ' },
-  { href: '/duzadmin/tses', icon: FiMenu, label: 'Цэс удирдлага' },
-  { href: '/duzadmin/holbooBarih', icon: FiPhone, label: 'Холбоо барих' },
-  {
-    href: '/duzadmin/sanalHuselt',
-    icon: FiMessageSquare,
-    label: 'Санал хүсэлт',
+    title: 'Сайт',
+    items: [
+      { href: '/duzadmin/tses', icon: FiMenu, label: 'Цэс удирдлага', form: '/duzadmin/tsesNemeh' },
+      { href: '/duzadmin/holbooBarih', icon: FiPhone, label: 'Холбоо барих' },
+      { href: '/duzadmin/sanalHuselt', icon: FiMessageSquare, label: 'Санал хүсэлт' },
+    ],
   },
 ];
 
-const AdminNavBar = () => {
+export default function AdminNavBar() {
   const router = useRouter();
   const pathname = usePathname();
-  const [openMenu, setOpenMenu] = useState('');
   const { confirm, dialog } = useDialog();
+
+  // Below lg the menu is a drawer opened from the top bar.
+  const [open, setOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   const handleLogout = async () => {
     if (!(await confirm('Системээс гарах уу?'))) return;
@@ -77,112 +95,85 @@ const AdminNavBar = () => {
     }
   };
 
-  const isActive = (href: string) => {
-    if (href === '/duzadmin') return pathname === '/duzadmin';
-    return pathname.startsWith(href);
-  };
+  const row =
+    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors';
+  const idle = 'text-white/80 hover:bg-white/10 hover:text-white';
 
   return (
-    <div className="h-screen w-72 bg-white border-r border-slate-100 fixed left-0 top-0 overflow-y-auto flex flex-col z-30">
+    <>
       {dialog}
-      <div className="px-6 py-7 mb-2">
-        <div className="flex items-center gap-3">
-          <div className="bg-brand-600 p-2 rounded-xl">
-            <Image
-              src="/images/full_logo.png"
-              width={56}
-              height={56}
-              alt="Logo"
-              className="brightness-0 invert"
-            />
-          </div>
-          <div>
-            <h2 className="text-[15px] font-bold text-slate-900 tracking-tight leading-none">
-              ЭМДҮЗ
-            </h2>
-            <p className="eyebrow mt-1.5">Админ удирдлага</p>
-          </div>
-        </div>
-      </div>
 
-      <nav className="flex-1 px-3 space-y-0.5">
-        <p className="eyebrow px-3 mb-3">Үндсэн цэс</p>
-
-        {NAV_ITEMS.map(({ href, icon: Icon, label }) => {
-          const active = isActive(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors relative
-                ${
-                  active
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-            >
-              {active && (
-                <div className="absolute left-0 w-0.5 h-5 bg-brand-600 rounded-r-full" />
-              )}
-              <Icon
-                size={17}
-                className={`${active ? 'text-brand-600' : 'text-slate-400 group-hover:text-slate-600'}`}
-              />
-              <span>{label}</span>
-            </Link>
-          );
-        })}
-
-        <div className="pt-4">
-          <p className="eyebrow px-3 mb-3">Тайлан мэдээ</p>
-          <button
-            onClick={() => setOpenMenu(openMenu === 'report' ? '' : 'report')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-colors
-              ${openMenu === 'report' ? 'bg-slate-50 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
-          >
-            <FiPieChart size={17} className="text-slate-400" />
-            <span className="flex-1 text-left">Тайлангууд</span>
-            {openMenu === 'report' ? (
-              <FiChevronUp size={14} className="text-slate-400" />
-            ) : (
-              <FiChevronDown size={14} className="text-slate-400" />
-            )}
-          </button>
-
-          {openMenu === 'report' && (
-            <div className="mt-1 ml-4 space-y-0.5 border-l border-slate-100 pl-3 animate-in slide-in-from-top-2 duration-200">
-              <Link
-                href="/duzadmin/taillan/sankhuu"
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-brand-700 hover:bg-brand-50 transition-colors"
-              >
-                <FiFileText size={13} />
-                <span>Санхүүгийн тайлан</span>
-              </Link>
-              <Link
-                href="/duzadmin/taillan/uil-ajillagaa"
-                className="flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] font-medium text-slate-500 hover:text-brand-700 hover:bg-brand-50 transition-colors"
-              >
-                <FiFileText size={13} />
-                <span>Үйл ажиллагааны тайлан</span>
-              </Link>
-            </div>
-          )}
-        </div>
-      </nav>
-
-      <div className="p-3 mt-auto border-t border-slate-100">
+      <div className="sticky top-0 z-30 flex h-14 items-center justify-between bg-brand-900 pl-5 pr-3 lg:hidden">
+        <Logo />
         <button
-          onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-[13px] font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Цэс нээх"
+          aria-expanded={open}
+          className="btn-icon text-white hover:bg-white/10 hover:text-white"
         >
-          <div className="bg-rose-100 p-1.5 rounded-lg">
-            <FiLogOut size={15} />
-          </div>
-          <span>Системээс гарах</span>
+          <FiMenu size={22} />
         </button>
       </div>
-    </div>
-  );
-};
 
-export default AdminNavBar;
+      {open && (
+        <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex-col bg-brand-900 text-white lg:z-30 lg:flex ${
+          open ? 'flex' : 'hidden'
+        }`}
+      >
+        <div className="flex h-[76px] shrink-0 items-center justify-between pl-6 pr-3">
+          <Logo />
+          <button type="button" onClick={() => setOpen(false)} aria-label="Цэс хаах" className="btn-icon text-white hover:bg-white/10 hover:text-white lg:hidden">
+            <FiX size={20} />
+          </button>
+        </div>
+
+        <nav aria-label="Удирдлагын цэс" className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+          {NAV.map((section, i) => (
+            <div key={i}>
+              {section.title && <p className="px-3 pb-1.5 text-[13.5px] text-white/60">{section.title}</p>}
+              <ul className="space-y-0.5">
+                {section.items.map(({ href, icon: Icon, label, form }) => {
+                  const active = pathname === href || (!!form && pathname === form);
+                  return (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        aria-current={active ? 'page' : undefined}
+                        className={`${row} ${active ? 'bg-white text-brand-800' : idle}`}
+                      >
+                        <Icon size={17} aria-hidden="true" className={active ? 'text-brand-600' : 'text-white/60'} />
+                        {label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        <div className="shrink-0 space-y-0.5 border-t border-white/15 p-3">
+          <a href="/" target="_blank" className={`${row} ${idle}`}>
+            <FiExternalLink size={17} aria-hidden="true" className="text-white/60" />
+            Сайтыг үзэх
+          </a>
+          <button type="button" onClick={handleLogout} className={`${row} ${idle}`}>
+            <FiLogOut size={17} aria-hidden="true" className="text-white/60" />
+            Гарах
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+const Logo = () => (
+  <Link href="/duzadmin" className="rounded-sm" aria-label="Удирдлагын эхлэл">
+    <LogoLight />
+  </Link>
+);

@@ -21,24 +21,13 @@ export default function ShareButtons({ title }: Props) {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">
-        Хуваалцах
-      </span>
-      <button
-        onClick={() => share('facebook')}
-        aria-label="Facebook-т хуваалцах"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1877F2] hover:bg-[#166fe5] text-white text-xs font-bold transition-colors"
-      >
-        <FaFacebook size={14} />
-        Facebook
+    <div className="-mr-2 flex items-center">
+      <span className="mr-1 text-[15px] text-slate-500">Хуваалцах</span>
+      <button type="button" onClick={() => share('facebook')} aria-label="Facebook-т хуваалцах" className="btn-icon">
+        <FaFacebook size={18} />
       </button>
-      <button
-        onClick={() => share('x')}
-        aria-label="X-т хуваалцах"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black hover:bg-gray-800 text-white text-xs font-bold transition-colors"
-      >
-        <FaXTwitter size={14} />X
+      <button type="button" onClick={() => share('x')} aria-label="X-т хуваалцах" className="btn-icon">
+        <FaXTwitter size={17} />
       </button>
     </div>
   );

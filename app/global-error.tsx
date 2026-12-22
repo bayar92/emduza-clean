@@ -18,13 +18,13 @@ export default function GlobalError({
       <body>
         <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px', fontFamily: 'system-ui, sans-serif' }}>
           <div style={{ maxWidth: 420, textAlign: 'center' }}>
-            <h2 style={{ fontSize: 20, fontWeight: 800, marginBottom: 8 }}>Системийн алдаа</h2>
-            <p style={{ color: '#6b7280', marginBottom: 24, fontSize: 14 }}>
+            <h2 style={{ fontSize: 24, fontWeight: 600, color: '#1D2635', marginBottom: 8 }}>Системийн алдаа</h2>
+            <p style={{ color: '#485667', marginBottom: 24, fontSize: 16 }}>
               Гэнэтийн алдаа гарлаа. Хэсэг хугацааны дараа дахин оролдоно уу.
             </p>
             <button
               onClick={reset}
-              style={{ padding: '10px 20px', background: '#2563eb', color: 'white', border: 0, borderRadius: 12, fontWeight: 700, cursor: 'pointer' }}
+              style={{ padding: '10px 20px', background: '#006DA6', color: 'white', border: 0, borderRadius: 999, fontWeight: 500, cursor: 'pointer' }}
             >
               Дахин оролдох
             </button>

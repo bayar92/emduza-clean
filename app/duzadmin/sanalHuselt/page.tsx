@@ -3,22 +3,15 @@
 import { useState } from 'react';
 import useSWR from 'swr';
 import axios from 'axios';
-import Head from 'next/head';
-import withAuth from '@/components/withAuth';
+import { FiChevronDown, FiPlus, FiTrash2 } from 'react-icons/fi';
+import AdminPage, { Empty, Spinner } from '@/components/admin/AdminPage';
+import { useNotice } from '@/components/admin/useNotice';
 import { useDialog } from '@/components/useDialog';
+import withAuth from '@/components/withAuth';
+import { apiError } from '@/utils/apiError';
+import { formatDate } from '@/utils/format';
 import { jsonFetcher } from '@/utils/swr';
 import QuestionEditor, { type Question } from './QuestionEditor';
-import {
-  FiMessageSquare,
-  FiPlus,
-  FiTrash2,
-  FiCalendar,
-  FiMail,
-  FiPhone,
-  FiChevronDown,
-  FiChevronUp,
-  FiFolder,
-} from 'react-icons/fi';
 
 type Topic = { id: number; title: string; questions: Question[] };
 type Answer = { question: string; answer: string };
@@ -34,306 +27,210 @@ type Submission = {
 };
 
 function SanalHuselt() {
-  const { confirm, dialog } = useDialog();
-
-  const { data: topics, mutate: mutateTopics } = useSWR<Topic[]>(
-    '/api/feedbackTopics',
-    jsonFetcher
-  );
-  const { data: submissions, isLoading: submissionsLoading } = useSWR<
-    Submission[]
-  >('/api/feedback', jsonFetcher);
-
-  const [activeTopicId, setActiveTopicId] = useState<number | null>(null);
-  const [newTopicTitle, setNewTopicTitle] = useState('');
-  const [error, setError] = useState('');
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-
-  const activeTopic = topics?.find((t) => t.id === activeTopicId) ?? null;
-  const topLevelQuestions =
-    activeTopic?.questions.filter((q) => q.parentId === null) ?? [];
-
-  const handleAddTopic = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTopicTitle.trim()) return;
-    setError('');
-    try {
-      const created = await axios.post('/api/feedbackTopics', {
-        title: newTopicTitle.trim(),
-      });
-      setNewTopicTitle('');
-      await mutateTopics();
-      setActiveTopicId(created.data.id);
-    } catch {
-      setError('Сэдэв нэмэхэд алдаа гарлаа.');
-    }
-  };
-
-  const handleDeleteTopic = async (id: number) => {
-    if (
-      !(await confirm(
-        'Энэ сэдвийг устгах уу? Дотор нь байгаа бүх асуулт устана.'
-      ))
-    )
-      return;
-    try {
-      await axios.delete(`/api/feedbackTopics?id=${id}`);
-      if (activeTopicId === id) setActiveTopicId(null);
-      mutateTopics();
-    } catch {
-      setError('Сэдэв устгахад алдаа гарлаа.');
-    }
-  };
-
-  const handleAddQuestion = async () => {
-    if (!activeTopicId) return;
-    setError('');
-    try {
-      await axios.post('/api/feedbackQuestions', {
-        topicId: activeTopicId,
-        type: 'TEXT',
-        text: '',
-        order: topLevelQuestions.length,
-      });
-      mutateTopics();
-    } catch {
-      setError('Асуулт нэмэхэд алдаа гарлаа.');
-    }
-  };
-
-  const inputCls =
-    'w-full border border-gray-200 rounded-xl px-4 py-3 text-black focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-sm bg-gray-50/50 hover:bg-white';
+  const [tab, setTab] = useState<'inbox' | 'survey'>('inbox');
+  const { notice, ok, fail } = useNotice();
+  const { data, isLoading, error } = useSWR<Submission[]>('/api/feedback', jsonFetcher);
+  const submissions = Array.isArray(data) ? data : [];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
-      {dialog}
-      <Head>
-        <title>Санал хүсэлт | Admin</title>
-      </Head>
-
-      <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-            <div className="p-2 bg-blue-600 rounded-lg text-white shadow-lg shadow-blue-100">
-              <FiMessageSquare size={18} />
-            </div>
-            Санал хүсэлт
-          </h1>
-        </div>
+    <AdminPage
+      title="Санал хүсэлт"
+      width="max-w-5xl"
+      notice={notice ?? (error ? { tone: 'error', message: 'Ирсэн саналуудыг татаж чадсангүй.' } : null)}
+    >
+      <div role="group" aria-label="Хэсэг" className="tabs mb-8">
+        <button type="button" className="tab" aria-pressed={tab === 'inbox'} onClick={() => setTab('inbox')}>
+          Ирсэн санал{submissions.length > 0 && ` (${submissions.length})`}
+        </button>
+        <button type="button" className="tab" aria-pressed={tab === 'survey'} onClick={() => setTab('survey')}>
+          Судалгааны асуулт
+        </button>
       </div>
+      {tab === 'survey' ? (
+        <Survey ok={ok} fail={fail} />
+      ) : isLoading ? (
+        <Spinner />
+      ) : (
+        <Inbox submissions={submissions} />
+      )}
+    </AdminPage>
+  );
+}
 
-      <div className="max-w-7xl mx-auto px-6 mt-8 space-y-10">
-        {error && (
-          <div className="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-xl">
-            {error}
-          </div>
-        )}
-
-        {/* Topics + questions */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4 bg-white rounded-[24px] shadow-sm border border-gray-100 p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-1.5 h-6 bg-purple-500 rounded-full" />
-              <h2 className="text-base font-bold text-gray-800">Сэдвүүд</h2>
-            </div>
-
-            <form onSubmit={handleAddTopic} className="flex gap-2 mb-4">
-              <input
-                value={newTopicTitle}
-                onChange={(e) => setNewTopicTitle(e.target.value)}
-                placeholder="Шинэ сэдэв..."
-                className={inputCls}
+function Inbox({ submissions }: { submissions: Submission[] }) {
+  if (submissions.length === 0) return <Empty>Санал хараахан ирээгүй.</Empty>;
+  return (
+    <ul className="divide-y divide-slate-200 border-y border-slate-200">
+      {submissions.map((s) => (
+        <li key={s.id}>
+          <details className="group">
+            <summary className="flex list-none items-center gap-4 py-4 [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[16px] font-medium text-slate-900">{s.name}</span>
+                <span className="mt-0.5 block truncate text-[15px] text-slate-600">
+                  {s.message ?? s.topicTitle ?? 'Судалгаа'}
+                </span>
+              </span>
+              <span className="shrink-0 text-[14px] tabular-nums text-slate-500">{formatDate(s.createdAt)}</span>
+              <FiChevronDown
+                size={18}
+                aria-hidden="true"
+                className="shrink-0 text-slate-400 transition-transform duration-150 group-open:rotate-180"
               />
-              <button
-                type="submit"
-                className="px-4 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-all active:scale-95"
-              >
-                <FiPlus />
-              </button>
-            </form>
-
-            <div className="space-y-2">
-              {(topics ?? []).map((t) => (
-                <div
-                  key={t.id}
-                  onClick={() => setActiveTopicId(t.id)}
-                  className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-all ${
-                    activeTopicId === t.id
-                      ? 'border-blue-400 bg-blue-50/50'
-                      : 'border-gray-100 bg-gray-50/30 hover:bg-gray-100/50'
-                  }`}
-                >
-                  <FiFolder
-                    size={14}
-                    className={
-                      activeTopicId === t.id ? 'text-blue-500' : 'text-gray-400'
-                    }
-                  />
-                  <span className="flex-1 text-sm font-semibold text-gray-700 truncate">
-                    {t.title}
-                  </span>
-                  <span className="text-[11px] text-gray-400 font-bold">
-                    {t.questions.filter((q) => q.parentId === null).length}
-                  </span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteTopic(t.id);
-                    }}
-                    className="p-1.5 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-all"
-                    title="Устгах"
-                  >
-                    <FiTrash2 size={13} />
-                  </button>
-                </div>
-              ))}
-              {topics?.length === 0 && (
-                <p className="text-sm text-gray-400 text-center py-6">
-                  Сэдэв байхгүй байна.
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="lg:col-span-8 bg-white rounded-[24px] shadow-sm border border-gray-100 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="w-1.5 h-6 bg-blue-500 rounded-full" />
-                <h2 className="text-base font-bold text-gray-800">
-                  {activeTopic
-                    ? `"${activeTopic.title}" сэдвийн асуултууд`
-                    : 'Асуулт удирдах'}
-                </h2>
-              </div>
-              {activeTopic && (
-                <button
-                  type="button"
-                  onClick={handleAddQuestion}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-100 transition-all active:scale-95"
-                >
-                  <FiPlus size={15} /> Асуулт нэмэх
-                </button>
-              )}
-            </div>
-
-            {!activeTopic ? (
-              <p className="text-sm text-gray-400 text-center py-16">
-                Зүүн талаас сэдэв сонгоно уу.
+            </summary>
+            <div className="max-w-[68ch] space-y-5 pb-7">
+              <p className="flex flex-wrap gap-x-6 gap-y-1">
+                <a href={`mailto:${s.email}`} className="link">
+                  {s.email}
+                </a>
+                <a href={`tel:${s.phone}`} className="link">
+                  {s.phone}
+                </a>
               </p>
-            ) : (
-              <div className="space-y-4">
-                {topLevelQuestions.map((q) => (
-                  <QuestionEditor
-                    key={q.id}
-                    question={q}
-                    allQuestions={activeTopic.questions}
-                    topicId={activeTopic.id}
-                    onChanged={mutateTopics}
-                  />
-                ))}
-                {topLevelQuestions.length === 0 && (
-                  <p className="text-sm text-gray-400 text-center py-6">
-                    Асуулт байхгүй байна.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Submissions */}
-        <div className="bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-8 py-6 border-b border-gray-50">
-            <h2 className="text-base font-bold text-gray-800">
-              Ирсэн хүсэлтүүд ({submissions?.length ?? 0})
-            </h2>
-          </div>
-
-          {submissionsLoading ? (
-            <div className="p-20 text-center">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600/20 border-t-blue-600" />
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-50">
-              {(submissions ?? []).map((s) => {
-                const isOpen = expandedId === s.id;
-                return (
-                  <div key={s.id}>
-                    <button
-                      onClick={() => setExpandedId(isOpen ? null : s.id)}
-                      className="w-full flex items-center justify-between px-8 py-4 hover:bg-gray-50/50 transition-colors text-left"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-gray-800">
-                            {s.name}
-                          </span>
-                          <span
-                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                              s.topicTitle
-                                ? 'text-blue-600 bg-blue-50'
-                                : 'text-purple-600 bg-purple-50'
-                            }`}
-                          >
-                            {s.topicTitle ?? 'Санал хүсэлт'}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-4 mt-1 text-[12px] text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <FiMail size={12} /> {s.email}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <FiPhone size={12} /> {s.phone}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <FiCalendar size={12} />
-                            {new Date(s.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      </div>
-                      {isOpen ? <FiChevronUp /> : <FiChevronDown />}
-                    </button>
-                    {isOpen && (
-                      <div className="px-8 pb-6 space-y-3">
-                        {s.message ? (
-                          <div className="p-4 bg-gray-50/50 rounded-xl border border-gray-100">
-                            <p className="text-sm text-gray-700 whitespace-pre-wrap">
-                              {s.message}
-                            </p>
-                          </div>
-                        ) : !s.answers || s.answers.length === 0 ? (
-                          <p className="text-sm text-gray-400">
-                            Хариулт байхгүй.
-                          </p>
-                        ) : (
-                          s.answers.map((a, i) => (
-                            <div
-                              key={i}
-                              className="p-4 bg-gray-50/50 rounded-xl border border-gray-100"
-                            >
-                              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                                {a.question}
-                              </p>
-                              <p className="text-sm text-gray-700">
-                                {a.answer}
-                              </p>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-              {submissions?.length === 0 && (
-                <p className="text-sm text-gray-400 text-center py-10">
-                  Хүсэлт ирээгүй байна.
-                </p>
+              {s.message ? (
+                <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">{s.message}</p>
+              ) : s.answers?.length ? (
+                <dl className="space-y-4">
+                  {s.answers.map((a, i) => (
+                    <div key={i}>
+                      <dt className="text-[14px] text-slate-500">{a.question}</dt>
+                      <dd className="mt-0.5 break-words text-[16px] leading-relaxed">{a.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="text-[15px] text-slate-500">Хариулт өгөөгүй.</p>
               )}
             </div>
-          )}
-        </div>
-      </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Survey({ ok, fail }: { ok: (message: string) => void; fail: (message: string) => void }) {
+  const { confirm, dialog } = useDialog();
+  const { data, isLoading, error, mutate } = useSWR<Topic[]>('/api/feedbackTopics', jsonFetcher);
+  const topics = Array.isArray(data) ? data : [];
+  const [chosenId, setChosenId] = useState<number | null>(null);
+  const [newTitle, setNewTitle] = useState('');
+
+  // The first topic is open until another one is chosen.
+  const topic = topics.find((t) => t.id === chosenId) ?? topics[0];
+  const questions = topic?.questions.filter((q) => q.parentId === null) ?? [];
+
+  const addTopic = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    try {
+      const { data: created } = await axios.post<Topic>('/api/feedbackTopics', { title: newTitle.trim() });
+      setNewTitle('');
+      await mutate();
+      setChosenId(created.id);
+    } catch (err) {
+      fail(apiError(err, 'Сэдвийг нэмж чадсангүй.'));
+    }
+  };
+
+  const deleteTopic = async (t: Topic) => {
+    if (!(await confirm(`«${t.title}» сэдвийг устгах уу? Дотор нь байгаа бүх асуулт устана.`))) return;
+    try {
+      await axios.delete(`/api/feedbackTopics?id=${t.id}`);
+      await mutate();
+      ok('Сэдэв устлаа.');
+    } catch (err) {
+      fail(apiError(err, 'Сэдвийг устгаж чадсангүй.'));
+    }
+  };
+
+  const addQuestion = async () => {
+    try {
+      await axios.post('/api/feedbackQuestions', {
+        topicId: topic.id,
+        type: 'TEXT',
+        text: '',
+        order: questions.length,
+      });
+      await mutate();
+    } catch (err) {
+      fail(apiError(err, 'Асуултыг нэмж чадсангүй.'));
+    }
+  };
+
+  if (isLoading) return <Spinner />;
+  if (error) return <Empty>Сэдвүүдийг татаж чадсангүй. Хуудсаа дахин ачаална уу.</Empty>;
+
+  return (
+    <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[280px_1fr]">
+      {dialog}
+      <section>
+        <h2 className="text-[16px] font-semibold text-slate-900">Сэдвүүд</h2>
+        <ul className="mt-3 space-y-0.5">
+          {topics.map((t) => (
+            <li key={t.id} className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setChosenId(t.id)}
+                aria-pressed={t.id === topic?.id}
+                className={`min-w-0 flex-1 rounded-lg px-3 py-2 text-left text-[15px] font-medium leading-snug transition-colors ${
+                  t.id === topic?.id ? 'bg-brand-100 text-brand-800' : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {t.title}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteTopic(t)}
+                aria-label={`Устгах: ${t.title}`}
+                className="btn-icon hover:bg-rose-50 hover:text-rose-700"
+              >
+                <FiTrash2 size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={addTopic} className="mt-4 flex gap-2">
+          <input
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            aria-label="Шинэ сэдвийн нэр"
+            placeholder="Шинэ сэдэв"
+            className="field"
+          />
+          <button type="submit" disabled={!newTitle.trim()} className="btn-secondary px-4" aria-label="Сэдэв нэмэх">
+            <FiPlus size={17} />
+          </button>
+        </form>
+      </section>
+
+      <section className="min-w-0">
+        {!topic ? (
+          <p className="text-[15px] text-slate-600">
+            Эхлээд сэдэв нэмнэ үү. Иргэд сэдвээ сонгоод түүний асуултуудад хариулна.
+          </p>
+        ) : (
+          <>
+            <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-slate-900">{topic.title}</h2>
+            <div className="mt-5 space-y-4">
+              {questions.map((q) => (
+                <QuestionEditor
+                  key={q.id}
+                  question={q}
+                  allQuestions={topic.questions}
+                  topicId={topic.id}
+                  onChanged={mutate}
+                  onError={fail}
+                />
+              ))}
+            </div>
+            <button type="button" onClick={addQuestion} className="btn-secondary mt-5">
+              <FiPlus size={17} aria-hidden="true" />
+              Асуулт нэмэх
+            </button>
+          </>
+        )}
+      </section>
     </div>
   );
 }

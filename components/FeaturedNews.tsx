@@ -11,7 +11,7 @@ export default async function FeaturedNews() {
   // the error boundary. The client component renders an empty state.
   const news = await prisma.news
     .findMany({
-      orderBy: { createdAt: 'desc' },
+      orderBy: { date: 'desc' },
       take: NEWS_FETCH_LIMIT,
       select: {
         id: true,
@@ -27,13 +27,9 @@ export default async function FeaturedNews() {
       return [];
     });
 
-  // Client expects ascending order (it does slice(-4).reverse()), so flip back.
-  const serialized = news
-    .map((n) => ({
-      ...n,
-      date: n.date.toISOString(),
-    }))
-    .reverse();
-
-  return <FeaturedNewsClient news={serialized} />;
+  return (
+    <FeaturedNewsClient
+      news={news.map((n) => ({ ...n, date: n.date.toISOString() }))}
+    />
+  );
 }

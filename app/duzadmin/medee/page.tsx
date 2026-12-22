@@ -1,195 +1,131 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import useSWR from 'swr';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import DOMPurify from 'dompurify';
+import axios from 'axios';
+import { FiEdit2, FiPlus, FiTrash2 } from 'react-icons/fi';
+import AdminPage, { Empty } from '@/components/admin/AdminPage';
+import { useNotice } from '@/components/admin/useNotice';
+import NewsThumb from '@/components/NewsThumb';
+import Pager from '@/components/Pager';
+import NewsBadge from '@/components/NewsBadge';
 import { useDialog } from '@/components/useDialog';
+import { apiError } from '@/utils/apiError';
+import { formatDate } from '@/utils/format';
 import { jsonFetcher } from '@/utils/swr';
-import {
-  FiEdit3,
-  FiTrash2,
-  FiPlus,
-  FiGrid,
-  FiCalendar,
-  FiChevronLeft,
-  FiChevronRight,
-} from 'react-icons/fi';
 
 type NewsItem = {
   id: number;
   title: string;
   slug: string;
   category: string;
-  content: string;
   coverImage: string;
-  createdAt: string;
+  date: string;
 };
 
+const PER_PAGE = 12;
+
 export default function Medee() {
-  const router = useRouter();
-  const { confirm, alert, dialog } = useDialog();
-
-  const { data: news = [], isLoading, error, mutate } = useSWR<NewsItem[]>(
-    '/api/news',
-    jsonFetcher
-  );
-
+  const { confirm, dialog } = useDialog();
+  const { notice, ok, fail } = useNotice();
+  const { data, isLoading, error, mutate } = useSWR<NewsItem[]>('/api/news', jsonFetcher);
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const perPage = 12;
 
-  const handleDelete = async (id: number) => {
-    if (!(await confirm('Та энэ мэдээг устгахдаа итгэлтэй байна уу?'))) return;
+  // Newest first, the order visitors see.
+  const news = useMemo(
+    () => [...(Array.isArray(data) ? data : [])].sort((a, b) => b.date.localeCompare(a.date)),
+    [data]
+  );
+  const query = search.trim().toLowerCase();
+  const found = query ? news.filter((n) => n.title.toLowerCase().includes(query)) : news;
+  const pages = Math.ceil(found.length / PER_PAGE);
+  // Deleting the last row of the last page must not leave an empty page.
+  const current = Math.min(page, Math.max(1, pages));
 
+  const handleDelete = async (item: NewsItem) => {
+    if (!(await confirm(`«${item.title}» мэдээг устгах уу?`))) return;
     try {
-      await fetch(`/api/news?id=${id}`, { method: 'DELETE' });
+      await axios.delete(`/api/news?id=${item.id}`);
       await mutate();
-    } catch {
-      await alert('Устгахад алдаа гарлаа');
+      ok('Мэдээ устлаа.');
+    } catch (err) {
+      fail(apiError(err, 'Мэдээг устгаж чадсангүй.'));
     }
   };
 
-  const handleEdit = (item: NewsItem) => {
-    router.push(`/duzadmin/medeeNemeh?slug=${item.slug}`);
-  };
-
-  const paginated = news.slice((page - 1) * perPage, page * perPage);
-  const pageCount = Math.ceil(news.length / perPage);
-
-  if (isLoading && news.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC]">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-600/20 border-t-blue-600"></div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-20">
+    <AdminPage
+      title="Мэдээ"
+      description={`Нийт ${news.length} мэдээ`}
+      loading={isLoading}
+      notice={notice ?? (error ? { tone: 'error', message: 'Мэдээний жагсаалтыг татаж чадсангүй.' } : null)}
+      actions={
+        <Link href="/duzadmin/medeeNemeh" className="btn-primary">
+          <FiPlus size={17} aria-hidden="true" />
+          Мэдээ нэмэх
+        </Link>
+      }
+    >
       {dialog}
-      <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <FiGrid className="text-blue-600" />
-              Мэдээний жагсаалт
-            </h1>
-            <p className="text-[11px] text-gray-400 font-medium uppercase tracking-wider mt-1">
-              Нийт {news.length} мэдээ бүртгэлтэй байна
-            </p>
-          </div>
+      <input
+        type="search"
+        aria-label="Гарчгаар хайх"
+        placeholder="Гарчгаар хайх"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(1);
+        }}
+        className="field mb-5 sm:max-w-[320px]"
+      />
 
-          <button
-            onClick={() => router.push('/duzadmin/medeeNemeh')}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-100 transition-all active:scale-95"
-          >
-            <FiPlus size={18} />
-            Шинэ мэдээ нэмэх
-          </button>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 mt-8">
-        {error && (
-          <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 text-sm font-bold rounded-r-xl">
-            Мэдээлэл татахад алдаа гарлаа
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {paginated.map((item) => (
-            <div
-              key={item.id}
-              className="group bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-blue-900/5 transition-all duration-300"
-            >
-              <div className="relative h-48 w-full overflow-hidden">
-                <Image
-                  src={item.coverImage || '/no-image.png'}
-                  fill
-                  sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                  alt={item.title}
-                  className="object-cover transition-transform duration-500 group-hover:scale-110"
-                />
-                <div className="absolute top-3 left-3">
-                  <span className="text-[10px] font-bold bg-white/90 backdrop-blur px-2.5 py-1 rounded-lg shadow-sm text-blue-600 uppercase tracking-wider">
-                    {item.category}
-                  </span>
-                </div>
+      {found.length === 0 ? (
+        <Empty>{query ? 'Ийм гарчигтай мэдээ олдсонгүй.' : 'Мэдээ хараахан алга.'}</Empty>
+      ) : (
+        <ul className="divide-y divide-slate-200 border-y border-slate-200">
+          {found.slice((current - 1) * PER_PAGE, current * PER_PAGE).map((item) => (
+            <li key={item.id} className="flex items-center gap-4 py-3">
+              <div className="relative hidden h-[60px] w-[90px] shrink-0 overflow-hidden rounded-md bg-slate-100 sm:block">
+                <NewsThumb src={item.coverImage} sizes="90px" />
               </div>
-
-              <div className="p-5 flex flex-col h-[200px]">
-                <div className="flex items-center gap-2 text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-2">
-                  <FiCalendar />
-                  {new Date(item.createdAt).toLocaleDateString()}
-                </div>
-
-                <h3 className="text-base font-bold text-gray-800 line-clamp-2 mb-3 leading-snug group-hover:text-blue-600 transition-colors">
-                  {item.title}
-                </h3>
-
-                <div
-                  className="text-[13px] text-gray-500 line-clamp-3 leading-relaxed mb-4 flex-1"
-                  dangerouslySetInnerHTML={{
-                    __html: DOMPurify.sanitize(item.content),
-                  }}
-                />
-
-                <div className="flex items-center justify-between pt-4 border-t border-gray-50">
-                  <button
-                    onClick={() => handleEdit(item)}
-                    className="flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors"
-                  >
-                    <FiEdit3 /> Засах
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    className="flex items-center gap-1.5 text-xs font-bold text-red-400 hover:text-red-600 transition-colors"
-                  >
-                    <FiTrash2 /> Устгах
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {pageCount > 1 && (
-          <div className="flex justify-center items-center mt-12 gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page === 1}
-              className="p-2.5 rounded-xl border bg-white text-gray-400 hover:bg-gray-50 disabled:opacity-30 transition-all"
-            >
-              <FiChevronLeft size={20} />
-            </button>
-
-            <div className="flex gap-2">
-              {Array.from({ length: pageCount }).map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setPage(i + 1)}
-                  className={`w-10 h-10 rounded-xl font-bold text-sm transition-all ${
-                    page === i + 1
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-100 scale-110'
-                      : 'bg-white border text-gray-500 hover:border-blue-400'
-                  }`}
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/duzadmin/medeeNemeh?slug=${item.slug}`}
+                  className="line-clamp-2 text-[16px] font-medium leading-snug text-slate-900 hover:text-brand-700"
                 >
-                  {i + 1}
+                  {item.title}
+                </Link>
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-slate-500">
+                  <NewsBadge category={item.category} />
+                  <span className="tabular-nums">{formatDate(item.date)}</span>
+                </p>
+              </div>
+              <div className="flex shrink-0">
+                <Link
+                  href={`/duzadmin/medeeNemeh?slug=${item.slug}`}
+                  aria-label={`Засах: ${item.title}`}
+                  className="btn-icon"
+                >
+                  <FiEdit2 size={16} />
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(item)}
+                  aria-label={`Устгах: ${item.title}`}
+                  className="btn-icon hover:bg-rose-50 hover:text-rose-700"
+                >
+                  <FiTrash2 size={16} />
                 </button>
-              ))}
-            </div>
-
-            <button
-              onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-              disabled={page === pageCount}
-              className="p-2.5 rounded-xl border bg-white text-gray-400 hover:bg-gray-50 disabled:opacity-30 transition-all"
-            >
-              <FiChevronRight size={20} />
-            </button>
-          </div>
-        )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-8">
+        <Pager page={current} total={pages} onChange={setPage} />
       </div>
-    </div>
+    </AdminPage>
   );
 }

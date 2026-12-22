@@ -110,6 +110,7 @@ export default async function NewsDetailPage({ params }: PageProps) {
                   src={imgSrc}
                   alt={news.title}
                   fill
+                  sizes="(min-width: 1024px) 66vw, 100vw"
                   className="object-cover"
                   priority
                 />

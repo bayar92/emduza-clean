@@ -74,6 +74,7 @@ const OrgStructure = () => {
                     src={org.img}
                     alt={org.name}
                     fill
+                    sizes="200px"
                     className="object-contain object-left transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>

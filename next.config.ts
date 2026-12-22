@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  images: {
+    // The default list goes up to 3840px. Resizing the 6000×4000 camera photos
+    // to that size took the server from ~200MB to 800MB of RAM and got it
+    // killed on Railway. 1920px is as wide as anything on the site is shown.
+    deviceSizes: [640, 828, 1200, 1920],
+  },
   experimental: {
     // proxy.ts runs on every /api/* request (it is what guards the admin
     // endpoints), and while a proxy is in front Next buffers the request body

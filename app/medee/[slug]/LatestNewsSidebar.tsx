@@ -58,6 +58,7 @@ export default function LatestNewsSidebar({ list, currentSlug }: Props) {
                       src={img}
                       alt={item.title}
                       fill
+                      sizes="80px"
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                   ) : (

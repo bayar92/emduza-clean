@@ -118,6 +118,7 @@ const FeaturedNewsClient = ({ news }: { news: NewsItem[] }) => {
                     src={normPath(mainNews.coverImage)}
                     alt={mainNews.title}
                     fill
+                    sizes="(min-width: 1024px) 66vw, 100vw"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
@@ -159,6 +160,7 @@ const FeaturedNewsClient = ({ news }: { news: NewsItem[] }) => {
                     src={normPath(item.coverImage)}
                     alt={item.title}
                     fill
+                    sizes="76px"
                     className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
